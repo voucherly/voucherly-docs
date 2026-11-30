@@ -41,7 +41,7 @@ Senza codice, la chiave può stare nell'indirizzo dello script, e il plugin part
 <script src="https://js.voucherly.it/marketing/v1/voucherly-marketing.js?key=pk_live_…" async></script>
 ```
 
-Oppure, con npm, attraverso il secondo punto d'ingresso del pacchetto loader, dalla versione 2.2.0:
+Oppure, con npm, attraverso il secondo punto d'ingresso del pacchetto loader, dalla versione 2.1.0:
 
 ```sh
 npm install @voucherly/voucherly-js
@@ -191,4 +191,4 @@ Lo script `marketing/v1/` riceve aggiornamenti compatibili sullo stesso indirizz
 
 | `@voucherly/voucherly-js` | Plugin Marketing |
 | --- | --- |
-| `2.2.0` e successive | `https://js.voucherly.it/marketing/v1/voucherly-marketing.js` |
+| `2.1.0` e successive | `https://js.voucherly.it/marketing/v1/voucherly-marketing.js` |
