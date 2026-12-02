@@ -98,15 +98,15 @@ La password che ricevi via email serve **solo** al primo ripristino. Conservala 
 Una volta in possesso di codice fiscale dell'incaricato, partita IVA dell'azienda, password definitiva e PIN a 10 cifre, l'attivazione su Voucherly richiede pochi secondi.
 
 1. Accedi alla [Dashboard Voucherly](https://dashboard.voucherly.it/).
-1. Vai in **Impostazioni** > **[Scontrini e fatture](https://dashboard.voucherly.it/settings/receipt)** e abilita l'opzione **Scontrino elettronico**.
-1. Nel riquadro **Configurazione AdE**, apri il modulo delle credenziali e inserisci le credenziali dell'Agenzia delle Entrate:
+1. Vai in **Impostazioni** > **Merchant** > **[Agenzia delle Entrate](https://dashboard.voucherly.it/ade)** e premi **Aggiungi credenziali**.
+1. Inserisci le credenziali dell'Agenzia delle Entrate:
     - **Utente** (codice fiscale dell'incaricato — la persona fisica)
-    - **Partita IVA** (azienda)
     - **Password** (quella definitiva impostata al ripristino)
     - **PIN** (10 cifre: 4 a video + 6 via email)
-1. Salva le impostazioni.
+1. Salva, e accendi lo switch **Scontrini** sulla riga delle credenziali.
+1. Vai in **Impostazioni** > **[Scontrini e fatture](https://dashboard.voucherly.it/settings/receipt)** e abilita l'opzione **Scontrino elettronico**.
 
-Una volta salvata, **Configurazione AdE** mostra lo stato **Configurato** e, con **Scontrino elettronico** attivo, Voucherly inizia a emettere documenti commerciali a ogni pagamento andato a buon fine.
+La partita IVA non si inserisce: è quella dell'azienda, in **Impostazioni** > **Merchant** > **Dati di fatturazione**. Quando accendi lo switch, Voucherly verifica sul portale che le credenziali possano operare per quella partita IVA. Con **Scontrino elettronico** attivo, Voucherly inizia a emettere documenti commerciali a ogni pagamento andato a buon fine.
 
 ## Note importanti
 
@@ -126,7 +126,7 @@ Come ricordato in apertura, ogni voce della richiesta di pagamento deve riportar
 
 ## Risoluzione dei problemi
 
-Quando salvi le credenziali in **Impostazioni > Scontrini e fatture > Configurazione AdE**, Voucherly esegue l'accesso al portale dell'Agenzia delle Entrate in più fasi. Se qualcosa non va, il messaggio mostrato ti dice **in quale fase** si è fermato l'accesso. Trova qui sotto il messaggio che hai ricevuto e come risolverlo.
+Quando salvi le credenziali in **Impostazioni > Merchant > Agenzia delle Entrate**, o accendi una funzione, Voucherly esegue l'accesso al portale dell'Agenzia delle Entrate in più fasi. Se qualcosa non va, il messaggio mostrato ti dice **in quale fase** si è fermato l'accesso. Trova qui sotto il messaggio che hai ricevuto e come risolverlo.
 
 ### "Credenziali Fisconline non valide"
 
@@ -173,6 +173,55 @@ Accedi al [portale Fatture e Corrispettivi](https://ivaservizi.agenziaentrate.go
 Si tratta di un problema temporaneo di comunicazione con i sistemi dell'Agenzia delle Entrate (portale non raggiungibile o non disponibile in quel momento).
 
 Riprova dopo qualche minuto. Se l'errore persiste, scrivi a support@voucherly.it indicando l'orario del tentativo, oppure invia una richiesta di supporto su [voucherly.it/contattaci](https://voucherly.it/contattaci).
+
+### "Credenziali già in uso su Voucherly"
+
+> Le credenziali sono valide e le usa già un’altra attività su Voucherly. Le abbiamo chiesto di darti l’accesso. Ti mandiamo la risposta per email.
+
+L'utente Fisconline che hai inserito è già collegato a un'altra attività su Voucherly, per esempio perché la stessa persona è incaricata per più aziende. L'accesso con la password e il PIN che hai inserito è riuscito, e la password è aggiornata per tutte le attività che usano queste credenziali.
+
+Voucherly manda una richiesta a chi usa già queste credenziali. La richiesta compare in **Impostazioni** > **Merchant** > **Agenzia delle Entrate**, sotto **Richieste in attesa**, e scade dopo 7 giorni senza risposta.
+
+- Se gestisci anche l'attività che usa già le credenziali, puoi approvare la richiesta subito: passa a quell'attività, apri la stessa pagina e premi **Approva** sulla richiesta.
+- Quando è approvata, accendi le funzioni che ti servono: ognuna si attiva solo se il portale autorizza le credenziali per la tua partita IVA.
+
+### "Troppe richieste in attesa"
+
+> Hai già 3 richieste di accesso in attesa. Annullane una o aspetta una risposta prima di inviarne un’altra.
+
+Un merchant può avere al massimo tre richieste di accesso in attesa insieme. Annulla una richiesta da **Richieste in attesa**, oppure aspetta che venga decisa o che scada.
+
+### "Richiesta già decisa o scaduta"
+
+> Questa richiesta di accesso ha già una risposta, oppure è scaduta.
+
+Vale la prima decisione presa da una delle attività che usano le credenziali, e una richiesta non si può più decidere dopo 7 giorni. Ricarica la pagina per vedere lo stato attuale.
+
+### "Richiesta di accesso ancora in attesa"
+
+> Password aggiornata. La tua richiesta di accesso aspetta ancora una risposta. Potrai usare le credenziali quando ti daranno l’accesso.
+
+Hai inserito la password giusta delle credenziali mentre la tua richiesta di accesso aspetta una decisione. Voucherly ha aggiornato la password per tutte le attività che le usano, ma conoscere la password non basta per usarle qui: serve l'approvazione.
+
+### "Credenziali non abilitate per la partita IVA"
+
+> Le credenziali sono valide, ma non risultano abilitate a operare per la partita IVA del merchant con questa funzione.
+
+L'accesso è riuscito, ma sul portale la persona non può operare per la partita IVA del tuo merchant con la funzione che hai acceso, per esempio fatture ricevute o corrispettivi.
+
+- Controlla la partita IVA in **Impostazioni** > **Merchant** > **Dati di fatturazione**.
+- Verifica su Fisconline che l'incarico conferito comprenda il servizio che ti serve.
+
+### "Credenziali sospese dopo troppi accessi rifiutati"
+
+> Le credenziali sono state sospese dopo troppi accessi rifiutati. Aggiorna la password per riattivarle.
+
+Il portale ha rifiutato l'accesso tre volte di seguito, di solito perché la password è stata cambiata fuori da Voucherly. Per non far bloccare l'utenza sul portale, Voucherly smette di provare per tutte le funzioni.
+
+1. Reimposta la password su Fisconline.
+1. In **Impostazioni** > **Merchant** > **Agenzia delle Entrate**, scegli **Aggiorna password** sulla riga delle credenziali e inserisci la nuova password e il PIN.
+
+Le credenziali ripartono appena l'accesso riesce.
 
 ## Domande frequenti
 

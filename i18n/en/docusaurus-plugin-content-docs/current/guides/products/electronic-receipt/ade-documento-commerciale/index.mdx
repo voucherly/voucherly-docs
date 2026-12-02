@@ -95,15 +95,15 @@ The password you receive by email is **only** for the first reset. Keep it — y
 Once you have the delegate's tax code, the company's VAT number, the final password and the 10-digit PIN, activation on Voucherly takes just a few seconds.
 
 1. Log in to the [Voucherly Dashboard](https://dashboard.voucherly.it/).
-1. Go to **Impostazioni** > **[Scontrini e fatture](https://dashboard.voucherly.it/settings/receipt)** and enable the **Scontrino elettronico** option.
-1. In the **Configurazione AdE** box, open the credentials form and enter the Revenue Agency credentials:
+1. Go to **Impostazioni** > **Merchant** > **[Agenzia delle Entrate](https://dashboard.voucherly.it/ade)** and press **Aggiungi credenziali**.
+1. Enter the Revenue Agency credentials:
     - **Utente** (the delegate's tax code — the individual)
-    - **Partita IVA** (company)
     - **Password** (the final one set during the reset)
     - **PIN** (10 digits: 4 on screen + 6 by email)
-1. Save the settings.
+1. Save, and turn on the **Scontrini** switch on the credentials' row.
+1. Go to **Impostazioni** > **[Scontrini e fatture](https://dashboard.voucherly.it/settings/receipt)** and enable the **Scontrino elettronico** option.
 
-Once saved, **Configurazione AdE** shows the **Configurato** status and, with **Scontrino elettronico** enabled, Voucherly starts issuing commercial documents on every successful payment.
+You do not enter the VAT number: it is the company's, in **Impostazioni** > **Merchant** > **Dati di fatturazione**. When you turn on the switch, Voucherly checks on the portal that the credentials can act for that VAT number. With **Scontrino elettronico** enabled, Voucherly starts issuing commercial documents on every successful payment.
 
 ## Important notes
 
@@ -123,7 +123,7 @@ As mentioned at the beginning, every line of the payment request must include th
 
 ## Troubleshooting
 
-When you save your credentials in **Impostazioni > Scontrini e fatture > Configurazione AdE**, Voucherly logs in to the Revenue Agency portal in several steps. If something goes wrong, the message shown tells you **at which step** the login stopped. Find the message you received below and how to fix it.
+When you save your credentials in **Impostazioni > Merchant > Agenzia delle Entrate**, or turn on a function, Voucherly logs in to the Revenue Agency portal in several steps. If something goes wrong, the message shown tells you **at which step** the login stopped. Find the message you received below and how to fix it.
 
 ### "Credenziali Fisconline non valide" (invalid Fisconline credentials)
 
@@ -170,6 +170,55 @@ Log in to the [Fatture e Corrispettivi portal](https://ivaservizi.agenziaentrate
 This is a temporary communication problem with the Revenue Agency systems (portal unreachable or unavailable at that moment).
 
 Try again after a few minutes. If the error persists, write to support@voucherly.it stating the time of the attempt, or send a support request at [voucherly.it/contattaci](https://voucherly.it/contattaci).
+
+### "Credenziali già in uso su Voucherly" (credentials already in use)
+
+> Le credenziali sono valide e le usa già un’altra attività su Voucherly. Le abbiamo chiesto di darti l’accesso. Ti mandiamo la risposta per email.
+
+The Fisconline user you entered is already linked to another business on Voucherly, for instance because the same person is the delegate of several companies. The login with the password and PIN you entered succeeded, and the password is updated for every business that uses these credentials.
+
+Voucherly sends a request to whoever already uses these credentials. The request appears in **Impostazioni** > **Merchant** > **Agenzia delle Entrate**, under **Richieste in attesa**, and expires after 7 days without an answer.
+
+- If you also manage the business that already uses the credentials, you can approve the request straight away: switch to that business, open the same page and press **Approva** on the request.
+- Once it is approved, turn on the functions you need: each one is activated only if the portal authorises the credentials for your VAT number.
+
+### "Troppe richieste in attesa" (too many pending requests)
+
+> Hai già 3 richieste di accesso in attesa. Annullane una o aspetta una risposta prima di inviarne un’altra.
+
+A merchant can have at most three access requests pending at the same time. Cancel a request from **Richieste in attesa**, or wait for one to be decided or to expire.
+
+### "Richiesta già decisa o scaduta" (request already decided or expired)
+
+> Questa richiesta di accesso ha già una risposta, oppure è scaduta.
+
+The first decision taken by one of the businesses that use the credentials is the one that counts, and a request can no longer be decided after 7 days. Reload the page to see its current state.
+
+### "Richiesta di accesso ancora in attesa" (access request still pending)
+
+> Password aggiornata. La tua richiesta di accesso aspetta ancora una risposta. Potrai usare le credenziali quando ti daranno l’accesso.
+
+You entered the right password of the credentials while your access request is waiting for a decision. Voucherly updated the password for every business that uses them, but knowing the password is not enough to use them here: the request has to be approved.
+
+### "Credenziali non abilitate per la partita IVA" (credentials not enabled for the VAT number)
+
+> Le credenziali sono valide, ma non risultano abilitate a operare per la partita IVA del merchant con questa funzione.
+
+The login worked, but on the portal the person cannot act for your merchant's VAT number with the function you turned on, such as received invoices or daily takings.
+
+- Check the VAT number in **Impostazioni** > **Merchant** > **Dati di fatturazione**.
+- Check on Fisconline that the delegation you granted includes the service you need.
+
+### "Credenziali sospese dopo troppi accessi rifiutati" (credentials suspended after too many rejected logins)
+
+> Le credenziali sono state sospese dopo troppi accessi rifiutati. Aggiorna la password per riattivarle.
+
+The portal refused the login three times in a row, usually because the password was changed outside Voucherly. To keep the user from being locked on the portal, Voucherly stops trying for every function.
+
+1. Reset the password on Fisconline.
+1. In **Impostazioni** > **Merchant** > **Agenzia delle Entrate**, choose **Aggiorna password** on the credentials' row and enter the new password and the PIN.
+
+The credentials restart as soon as the login works.
 
 ## Frequently asked questions
 

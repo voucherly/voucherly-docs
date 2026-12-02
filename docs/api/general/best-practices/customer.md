@@ -170,6 +170,19 @@ Non serve salvare il `customerId` di Voucherly. Invia l'ID che il cliente ha nel
 
 Un riferimento è unico tra i tuoi Customer in ogni ambiente. Puoi impostarlo anche quando crei o aggiorni un Customer, e trovare il Customer con `GET /v1/customers?referenceId=user-4821`. Dare a un Customer un riferimento che un altro Customer ha già fallisce con `409 Conflict` e codice `REFERENCE_ID_ALREADY_EXISTS`, e il `customerId` della risposta è il Customer che lo ha.
 
+## Solo l'email {#email-only}
+
+Un pagamento con `mode` `Payment` che non ha `customerId`, `customer.referenceId` né un contatto verificato va al Customer che ha già quell'email, come un ordine da ospite. Se più Customer hanno l'email vince quello con un `referenceId`, poi il più recente. Se nessuno ce l'ha, il pagamento crea un Customer nuovo. Il telefono da solo non trova nessun Customer.
+
+Nessuno ha provato che l'email sia di chi paga, quindi su quel pagamento:
+
+- il Checkout non mostra le carte salvate né il credito del Customer, e non propone di salvare la carta;
+- nome, cognome e telefono che invii riempiono solo i campi vuoti del Customer e non sovrascrivono niente.
+
+La risposta e il `customerId` restano quelli di sempre. Se il cliente ha un account sul tuo sito, invia `customer.referenceId`: il pagamento va sempre alla stessa persona, anche quando cambia email. Se il cliente è entrato con un'email confermata, invia anche `customer.emailVerified: true`: il Checkout gli mostra le carte salvate e il credito, e i dati che invii aggiornano il Customer.
+
+Un `customer.referenceId` che non hai mai inviato crea un Customer nuovo anche se l'email è già nota, a meno che l'email sia verificata.
+
 ## Aziende {#companies}
 
 Quando i tuoi clienti ordinano come dipendenti di un'azienda, invia l'azienda insieme al pagamento. Voucherly la trova con l'ID che ha nel tuo sistema, quindi non c'è niente da creare prima.

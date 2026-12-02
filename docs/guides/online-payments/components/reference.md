@@ -84,17 +84,47 @@ Lo stesso oggetto è accettato da `Voucherly.init` e da `Voucherly.initExpress`.
 | `onPaymentPartialComplete` | `function` | |
 | `onPaymentError` | `function` | |
 | `onRedirect` | `function` | |
+| `onLockedAttempt` | `function` | |
+| `onProcessing` | `function` | |
 
 ### componentOptions
 
 | Parametro | Tipo | Descrizione |
 | --- | --- | --- |
 | `appearance.variables` | `object` | Colori, font e raggio del componente. Vedi [Aspetto](#aspetto). |
-| `wallets.applePay` | `"auto"` \| `"never"` | `auto` (default) mostra Apple Pay se il browser del cliente può pagarci. `never` lo nasconde. |
-| `wallets.googlePay` | `"auto"` \| `"never"` | `auto` (default) mostra Google Pay se il browser del cliente può pagarci. `never` lo nasconde. |
+| `paymentGateways.wallets.applePay` | `"auto"` \| `"never"` | `auto` (default) mostra Apple Pay se il browser del cliente può pagarci. `never` lo nasconde. |
+| `paymentGateways.wallets.googlePay` | `"auto"` \| `"never"` | `auto` (default) mostra Google Pay se il browser del cliente può pagarci. `never` lo nasconde. |
+| `paymentGateways.voucherlyCustoms.wallet` | `"auto"` \| `"never"` | Il credito personale del cliente. `auto` (default) lo mostra quando lo hai attivato, `never` lo nasconde, ricarica compresa. |
+| `paymentGateways.voucherlyCustoms.prepaid` | `"auto"` \| `"never"` | La quota prepagata del cliente, con gli stessi valori. |
+| `paymentGateways.voucherlyCustoms.manual` | `"auto"` \| `"never"` | `auto` (default) mostra i metodi manuali che hai attivato per il checkout, come il contante alla cassa. `never` li nasconde. |
+| `layout` | `string` \| `object` | Come si dispongono i metodi. Vedi [Layout](#layout). |
 | `showSubmitButton` | `boolean` | Se il componente mostra il proprio pulsante di pagamento. Default `true`. Con `false`, invia il modulo dalla tua pagina con [`Voucherly.submit()`](#voucherlysubmit). |
+| `walletTopUp` | `"auto"` \| `"never"` | `auto` (default) permette al cliente di ricaricare il credito personale, se lo hai attivato. `never` lo nasconde. |
+| `savedPaymentMethods.remove` | `"auto"` \| `"never"` | `auto` (default) permette al cliente di eliminare un metodo di pagamento salvato. `never` lo nasconde. |
+| `locked` | `boolean` | Con `true` nessun pagamento parte dal componente, Apple Pay e Google Pay compresi, e Voucherly.js chiama [`onLockedAttempt`](#onlockedattemptevent). Default `false`. Tienilo aggiornato con [`Voucherly.configure`](#voucherlyconfigurename-options) finché nella tua pagina manca qualcosa, per esempio l'accettazione dei tuoi termini. |
 
-Apple Pay e Google Pay richiedono inoltre un gateway con il supporto ai wallet attivo sul tuo account. Quando nella stessa pagina c'è l'Express Checkout Component, il Payment Component non li mostra, qualunque cosa dica `wallets`: sono già nella riga express. Allo stesso modo il Payment Component non mostra credito personale e quota prepagata quando la riga express li mostra, secondo i suoi [`paymentMethods`](#componentoptions-1).
+Apple Pay e Google Pay richiedono inoltre un gateway con il supporto ai wallet attivo sul tuo account. Quando nella stessa pagina c'è l'Express Checkout Component, il Payment Component non li mostra, qualunque cosa dica `paymentGateways.wallets`: sono già nella riga express. Allo stesso modo il Payment Component non mostra credito personale e quota prepagata quando la riga express li mostra, cioè quando coprono l'intero importo residuo.
+
+### Layout
+
+Il componente mostra in cima credito personale e quota prepagata, poi i buoni pasto in un gruppo che si apre, poi Apple Pay e Google Pay come pulsanti, poi i metodi di pagamento salvati del cliente e infine gli altri metodi, di cui si vedono i primi e gli altri restano dietro la riga «Altri metodi di pagamento».
+
+`layout` accetta il tipo come stringa, `"auto"` (default) o `"list"`, oppure un oggetto. Con `auto` sceglie Voucherly, e oggi vale `list`. Vale dal montaggio: per cambiarlo monta di nuovo il componente.
+
+| Parametro | Tipo | Descrizione |
+| --- | --- | --- |
+| `type` | `"auto"` \| `"list"` | Default `auto`. |
+| `radios` | `"auto"` \| `"always"` \| `"never"` \| `"if_multiple"` | Il pulsante di scelta di ogni riga. `auto` (default) e `always` lo mostrano, `never` lo nasconde, `if_multiple` lo mostra solo quando il componente offre più di un metodo. Senza il pulsante la riga scelta resta evidenziata. |
+| `paymentGatewayLogoPosition` | `"start"` \| `"end"` | Dove sta il logo del metodo nella sua riga: `start` subito dopo il pulsante di scelta, `end` (default) in fondo. |
+| `visibleItemsCount` | `number` | Quanti degli altri metodi si vedono prima della riga «Altri metodi di pagamento». Default `4`; `0` li mostra tutti. |
+
+```js
+Voucherly.init({ publicKey, paymentId, containerId: "voucherly-payment" }, {
+    layout: { type: "list", radios: "if_multiple", visibleItemsCount: 0 },
+});
+```
+
+Un valore non supportato genera un'eccezione alla chiamata di `Voucherly.init`.
 
 ### Redirect dopo il pagamento
 
@@ -168,7 +198,7 @@ Voucherly.initExpress({
 }, {
     buttonHeight: 48,
     buttonType: { applePay: "buy", googlePay: "buy" },
-    paymentMethods: { wallet: "auto", prepaid: "auto" },
+    paymentGateways: { voucherlyCustoms: { prepaid: "never" } },
 });
 ```
 
@@ -180,10 +210,10 @@ Voucherly.initExpress({
 | `buttonHeight` | `number` | Altezza dei pulsanti Apple Pay e Google Pay, in pixel. |
 | `buttonType.applePay` | `string` | Etichetta del pulsante Apple Pay: `"buy"` (default), `"pay"`, `"plain"` o un altro tipo supportato da Apple Pay. |
 | `buttonType.googlePay` | `string` | Etichetta del pulsante Google Pay: `"buy"` (default), `"pay"`, `"plain"` o un altro tipo supportato da Google Pay. |
-| `paymentMethods.wallet` | `"always"` \| `"auto"` \| `"never"` | Il credito personale del cliente. `always` (default) lo mostra ogni volta che il cliente ha credito, `auto` solo quando il credito copre l'intero importo residuo, `never` lo nasconde. |
-| `paymentMethods.prepaid` | `"always"` \| `"auto"` \| `"never"` | La quota prepagata del cliente, con gli stessi valori. |
-| `paymentMethods.applePay` | `"auto"` \| `"never"` | `auto` (default) mostra il pulsante Apple Pay se il browser del cliente può pagarci. `never` lo nasconde. |
-| `paymentMethods.googlePay` | `"auto"` \| `"never"` | `auto` (default) mostra il pulsante Google Pay se il browser del cliente può pagarci. `never` lo nasconde. |
+| `paymentGateways.wallets.applePay` | `"auto"` \| `"never"` | `auto` (default) mostra il pulsante Apple Pay se il browser del cliente può pagarci. `never` lo nasconde. |
+| `paymentGateways.wallets.googlePay` | `"auto"` \| `"never"` | `auto` (default) mostra il pulsante Google Pay se il browser del cliente può pagarci. `never` lo nasconde. |
+| `paymentGateways.voucherlyCustoms.wallet` | `"auto"` \| `"never"` | Il credito personale del cliente. `auto` (default) lo mostra solo quando copre l'intero importo residuo: un pagamento parziale resta nel Payment Component. `never` lo nasconde. |
+| `paymentGateways.voucherlyCustoms.prepaid` | `"auto"` \| `"never"` | La quota prepagata del cliente, con gli stessi valori. |
 
 ## Voucherly.paymentMessages(options)
 
@@ -217,24 +247,26 @@ Restituisce un oggetto con due metodi: `update({ amount })` cambia il prezzo e r
 
 ## Aspetto
 
-`appearance.variables` corrisponde alle custom property CSS del componente. Ogni valore è un valore CSS, passato come stringa.
+Il componente parte dal tuo branding nella Dashboard: colori, font e raggio. `appearance.variables` lo sostituisce, una variabile alla volta. Ogni valore è un valore CSS, passato come stringa.
 
 | Variabile | Default | Si applica a |
 | --- | --- | --- |
-| `colorPrimary` | `#5C59F2` | Pulsante di pagamento, metodo selezionato, anello di focus |
-| `colorPrimaryHover` | `#4a47d9` | Pulsante di pagamento al passaggio del mouse |
-| `colorPrimaryText` | `#ffffff` | Testo sul colore primario |
-| `colorText` | `#1a1a1a` | Testo |
-| `colorTextMuted` | `#6b7280` | Testo secondario e suggerimenti |
-| `colorBackground` | `#ffffff` | Sfondo del componente |
-| `colorBorder` | `#e0e0e0` | Bordi dei metodi e dei campi |
-| `colorDanger` | `#dc3545` | Messaggi di errore |
-| `borderRadius` | `0.5rem` | Raggio di schede, campi e pulsanti |
-| `fontFamily` | `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` | Testo |
-| `fontFamilyHeading` | uguale a `fontFamily` | Titoli |
-| `fontSize` | `14px` | Dimensione base del testo |
+| `colorPrimary` | Il tuo colore primario | Pulsante di pagamento, metodo selezionato, anello di focus |
+| `colorPrimaryHover` | Il colore primario, appena trasparente | Pulsante di pagamento al passaggio del mouse |
+| `colorPrimaryText` | Nero o bianco, quello che si legge meglio sul primario | Testo sul colore primario |
+| `colorText` | Dal tuo branding | Testo |
+| `colorTextMuted` | Dal tuo branding | Testo secondario e suggerimenti |
+| `colorBackground` | `#ffffff` | Sfondo dei metodi |
+| `colorBorder` | Dal tuo branding | Bordi dei metodi e dei campi |
+| `colorDanger` | Un rosso | Messaggi di errore |
+| `borderRadius` | Il tuo raggio | Raggio di schede, campi e pulsanti |
+| `fontFamily` | Il font del testo del tuo branding | Testo |
+| `fontFamilyHeading` | Il font dei titoli del tuo branding | Titoli |
+| `fontSize` | `16px` | Dimensione base: tutto il componente si scala con lei |
 
-Il componente le imposta al caricamento; per cambiarle in seguito usa [`Voucherly.configure`](#voucherlyconfigurename-options). `fontFamily` può indicare solo font installati sul dispositivo del cliente: il componente non può caricare i web font della tua pagina, quindi chiudi l'elenco con una famiglia generica.
+Quando passi solo `colorPrimary`, lo sfondo della selezione e il testo sul pulsante lo seguono.
+
+Il componente le imposta al caricamento; per cambiarle in seguito usa [`Voucherly.configure`](#voucherlyconfigurename-options). I font del tuo branding li carica il componente; un altro `fontFamily` può indicare solo font installati sul dispositivo del cliente, perché il componente non può caricare i web font della tua pagina, quindi chiudi l'elenco con una famiglia generica.
 
 ## Callback
 
@@ -246,12 +278,12 @@ Il componente è stato mostrato ed è interattivo.
 
 | Campo | Tipo | Descrizione |
 | --- | --- | --- |
-| `height` | `number` | Altezza del componente in pixel, già applicata al suo contenitore. |
+| `height` | `number` | Solo per l'Express Checkout Component: altezza in pixel, già applicata al suo iframe. Il Payment Component prende la sua altezza nella pagina da solo. |
 | `resumed` | `boolean` | `true` quando il componente si sta ricaricando dopo che il cliente è tornato da un metodo di pagamento con redirect. |
 
 ### onResize(height)
 
-L'altezza del componente è cambiata, per esempio quando il cliente ha aperto un metodo di pagamento. Voucherly.js applica da solo la nuova altezza, fotogramma per fotogramma durante le animazioni del modulo; la callback viene chiamata una volta, con l'altezza finale, quando l'altezza si è assestata. Usala solo se il tuo layout deve reagire.
+L'altezza del componente è cambiata, per esempio quando il cliente ha aperto un metodo di pagamento. Il componente la prende da solo; la callback viene chiamata una volta, con l'altezza finale, quando l'altezza si è assestata. Usala solo se il tuo layout deve reagire.
 
 ### onPaymentComplete(event)
 
@@ -296,6 +328,22 @@ Il metodo di pagamento scelto richiede la pagina del provider. L'implementazione
 
 Non viene chiamata per il redirect alla pagina di esito quando il Payment si chiude: vedi [Redirect dopo il pagamento](#redirect-dopo-il-pagamento). Non viene chiamata nemmeno in modalità popup: la pagina del provider si apre dentro il popup.
 
+### onLockedAttempt(event)
+
+Il cliente ha provato a pagare mentre il componente è `locked`, e nessun pagamento è partito. Mostra nella tua pagina cosa manca, poi sblocca il componente con `Voucherly.configure("element", { locked: false })`.
+
+| Campo | Tipo | Descrizione |
+| --- | --- | --- |
+| `paymentGatewayId` | `string` | Il metodo di pagamento che il cliente ha provato, quando c'è. |
+
+### onProcessing(event)
+
+Il cliente ha confermato Google Pay o Apple Pay nella finestra del wallet, e il pagamento è in corso. Il componente mostra l'attesa sul bottone del wallet; se nella tua pagina c'è un tuo bottone di pagamento, mettilo in attesa finché arriva `processing: false`. Un pagamento che porta il cliente su un'altra pagina, con un redirect o alla pagina di esito, non manda `processing: false`.
+
+| Campo | Tipo | Descrizione |
+| --- | --- | --- |
+| `processing` | `boolean` | `true` mentre il pagamento è in corso, `false` quando finisce nella pagina, per esempio dopo un errore. |
+
 ### onPopupOpened()
 
 Solo in modalità popup. La finestra popup si è aperta.
@@ -318,6 +366,23 @@ Voucherly.configure({ appearance: { variables: { colorPrimary: "#b91c1c" } } });
 ### Voucherly.submit()
 
 Invia il Payment Component con il metodo selezionato dal cliente, come farebbe il suo pulsante di pagamento. Pensato per le pagine che nascondono il pulsante con `showSubmitButton: false`.
+
+Restituisce una promise di `{ status }`, risolta quando il componente ha gestito l'invio: fino ad allora il tuo pulsante può mostrare un'attesa. L'esito del pagamento arriva comunque alle [callback](#callback).
+
+| `status` | Significato |
+| --- | --- |
+| `done` | Il tentativo è finito, qualunque sia l'esito. |
+| `no_method` | Il cliente non ha scelto un metodo di pagamento: il componente glielo chiede. |
+| `locked` | Il componente è `locked`, e ha chiamato `onLockedAttempt`. |
+| `unanswered` | Il componente non ha risposto. |
+
+```js
+payButton.addEventListener("click", async () => {
+    payButton.disabled = true;
+    await Voucherly.submit();
+    payButton.disabled = false;
+});
+```
 
 In [modalità popup](#modalità-popup) apre il popup, o lo riporta in primo piano se è già aperto. Chiamalo direttamente da un gesto dell'utente, come il gestore del click del tuo pulsante di pagamento, e non attendere nulla prima di chiamarlo: i browser bloccano un popup che non viene aperto in risposta a un click.
 
@@ -345,13 +410,14 @@ Quando il componente non può essere mostrato, `onPaymentError` riceve un evento
 | `redirect_url_missing` | `redirect` è `always`, il default, e al Payment manca `redirectOkUrl` o `redirectKoUrl`. | Crea il Payment con entrambi gli URL, oppure passa `redirect: "if_required"` e gestisci l'esito nelle tue callback. |
 | `popup_blocked` | Modalità popup: il browser ha rifiutato di aprire il popup. | Chiama `Voucherly.submit()` direttamente dal gestore del click di un pulsante, senza attendere nulla prima. |
 
-Voucherly.js genera un'eccezione, alla chiamata di `Voucherly.init` o `Voucherly.initExpress`, quando mancano `publicKey`, `paymentId` o `containerId`, quando la chiave non è una chiave `pk_`, quando `redirect` o `displayMode` hanno un valore non supportato, o quando il contenitore non esiste nella pagina. In modalità popup `containerId` non è richiesto.
+Voucherly.js genera un'eccezione, alla chiamata di `Voucherly.init` o `Voucherly.initExpress`, quando mancano `publicKey`, `paymentId` o `containerId`, quando la chiave non è una chiave `pk_`, quando `redirect`, `displayMode` o `layout` hanno un valore non supportato, o quando il contenitore non esiste nella pagina. In modalità popup `containerId` non è richiesto.
 
 ## Note di sicurezza
 
 - La publishable key non è un segreto: è visibile nel sorgente della tua pagina. Identifica il tuo account e permette a Voucherly di verificare che il Payment ti appartenga; non può creare, recuperare o rimborsare Payment, e quelle operazioni richiedono la secret key, sul tuo server. In modalità popup permette solo a Voucherly.js di leggere lo stato del Payment mentre il popup è aperto: lo stato, l'importo pagato e il residuo, e il nome del gateway di pagamento.
-- Il componente gira in un iframe servito da `checkout.voucherly.it`, isolato dalla tua pagina con l'attributo `sandbox`. I numeri di carta e gli altri dati di pagamento vengono inseriti dentro l'iframe e non raggiungono mai la tua pagina; la tua pagina riceve solo gli eventi descritti sopra.
-- Voucherly.js accetta messaggi solo dall'origine dell'iframe, e l'iframe accetta messaggi solo dall'origine della pagina che lo ha montato.
+- Il Payment Component viene disegnato nella tua pagina, in uno shadow root che lo isola dal tuo CSS. I numeri di carta vengono inseriti nei campi dei provider di pagamento, in iframe loro, e non raggiungono mai la tua pagina; Google Pay e Apple Pay restano in un iframe servito da `checkout.voucherly.it`.
+- I campi che il componente disegna da sé, come il codice OTP e il codice fiscale di alcuni buoni pasto, stanno nella tua pagina, come il resto del tuo checkout: tratta gli script di terze parti della pagina di pagamento con la stessa cura.
+- Il componente parla con `checkout.voucherly.it` senza cookie: la sessione di pagamento viaggia in un header, ed è registrata solo per un Payment e una publishable key validi.
 - In modalità popup i dati di pagamento vengono inseriti nella pagina di checkout Voucherly, nella sua finestra, e la tua pagina non scambia messaggi con essa: Voucherly.js legge lo stato del Payment da `checkout.voucherly.it` con la tua publishable key.
 - Il `redirectOkUrl` e il `redirectKoUrl` del Payment non raggiungono mai il browser prima che il cliente ci venga mandato: con `redirect: "always"`, Voucherly.js naviga su `checkout.voucherly.it`, che verifica la publishable key e reindirizza all'URL salvato sul Payment.
 - L'esito consegnato alla tua pagina, nelle callback o nella query string della tua pagina di esito, serve all'esperienza del cliente. Ciò su cui agiscono i tuoi sistemi deve arrivare dalla [callback S2S](/api/generale/best-practice/s2s) o da [Retrieve a Payment](/api/webapi/retrieve-payment).

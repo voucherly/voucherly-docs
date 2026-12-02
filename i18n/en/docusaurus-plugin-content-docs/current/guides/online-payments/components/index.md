@@ -43,7 +43,7 @@ By the end of this guide, you'll know how to:
 ## How it works
 
 1. **Your server creates a Payment** with the [Create a Payment](/api/webapi/create-payment) API and your secret key (chiave segreta), exactly as for the hosted checkout, and passes the Payment id to your page.
-2. **Your page loads Voucherly.js** and mounts a component with your publishable key (chiave pubblicabile) and the Payment id. The component runs in an iframe served by `checkout.voucherly.it`, or in a popup window on the Voucherly checkout: the customer's payment details are collected there and never reach your page.
+2. **Your page loads Voucherly.js** and mounts a component with your publishable key (chiave pubblicabile) and the Payment id. The component is drawn in your page, isolated from its CSS, or opens in a popup window on the Voucherly checkout. Card numbers are entered in the payment providers' own fields, in their iframes, and never reach your page.
 3. **The customer pays.** Cards, meal vouchers and wallets are handled inside the component. Payment methods that need the provider's own page, such as PayPal or Satispay, navigate the whole page and bring the customer back to yours — or, in a popup, stay inside the popup.
 4. **The customer lands on your result page.** When the Payment closes, Voucherly.js sends your page to the `redirectOkUrl` or the `redirectKoUrl` of the Payment, as the hosted checkout does. If your page must stay where it is, `redirect: "if_required"` delivers the outcome to your callbacks instead.
 5. **Voucherly notifies your server** through the S2S callback and the API. Your server is the source of truth for fulfilling the order.
@@ -218,7 +218,7 @@ Do not write code that reasons per provider: read the `status` from your server 
 
 ### 5. Redirect-based payment methods
 
-Some payment methods — PayPal, Satispay, Scalapay, Klarna, meal vouchers with the issuer's login such as Edenred and Pluxee — need the provider's own page. When the customer picks one in the inline component, Voucherly.js navigates **the whole page**, not the iframe, to the provider; once the customer is done, the provider sends them back to the URL of your page, with a few query parameters that Voucherly.js consumes and removes from the address bar. In [popup mode](#inline-or-popup) none of this happens: the provider's page opens inside the popup, and your page is never left.
+Some payment methods — PayPal, Satispay, Scalapay, Klarna, meal vouchers with the issuer's login such as Edenred and Pluxee — need the provider's own page. When the customer picks one in the inline component, Voucherly.js navigates **the whole page** to the provider; once the customer is done, the provider sends them back to the URL of your page, with a few query parameters that Voucherly.js consumes and removes from the address bar. In [popup mode](#inline-or-popup) none of this happens: the provider's page opens inside the popup, and your page is never left.
 
 For the round trip to work inline, your page must be able to render the component again after a reload:
 
@@ -240,21 +240,19 @@ The Express Checkout Component is a row of buttons for the payment methods that 
         paymentId: "pay_4vZz3m9kQ1x",
     };
 
-    Voucherly.initExpress(Object.assign({ containerId: "voucherly-express" }, options), {
-        paymentMethods: { wallet: "auto", prepaid: "auto" },
-    });
+    Voucherly.initExpress(Object.assign({ containerId: "voucherly-express" }, options));
 
     Voucherly.init(Object.assign({ containerId: "voucherly-payment" }, options));
 </script>
 ```
 
-The two components share the same Payment and the same session, so a payment started in one is reflected in the other, and the result is handled once whichever component closes the Payment: pass both the same `redirect` and the same callbacks, as the shared `options` above do. Apple Pay and Google Pay appear only on devices and browsers that can pay with them, and only if a gateway with wallet support is enabled on your account; personal credit and prepaid quota appear according to `paymentMethods`, where `auto` shows them only when they cover the whole remaining amount — an express button that leaves the customer with a residual to pay defeats its purpose.
+The two components share the same Payment and the same session, so a payment started in one is reflected in the other, and the result is handled once whichever component closes the Payment: pass both the same `redirect` and the same callbacks, as the shared `options` above do. Apple Pay and Google Pay appear only on devices and browsers that can pay with them, and only if a gateway with wallet support is enabled on your account. Personal credit and prepaid quota appear in the express row only when they cover the whole remaining amount: an express button that leaves the customer with a residual to pay defeats its purpose.
 
-While the Express Checkout Component is mounted, the Payment Component hides whatever the express row already shows: its Apple Pay and Google Pay rows, and personal credit and prepaid quota when the express row shows them. Each method is offered once, and the form keeps the rest — with `paymentMethods.prepaid: "auto"`, a prepaid quota that does not cover the remaining amount stays out of the express row and in the form. You do not need to set anything on the Payment Component for this.
+While the Express Checkout Component is mounted, the Payment Component hides whatever the express row already shows: Apple Pay and Google Pay, and personal credit and prepaid quota when the express row shows them. Each method is offered once, and the form keeps the rest: a prepaid quota that does not cover the remaining amount stays out of the express row and in the form. You do not need to set anything on the Payment Component for this.
 
 ## Inline or popup
 
-By default the Payment Component is rendered inline, inside your page, in an iframe. It can also open in a **popup window** over your page: your page shows only its own pay button, and the customer pays in the Voucherly checkout page.
+By default the Payment Component is rendered inline, drawn inside your page. It can also open in a **popup window** over your page: your page shows only its own pay button, and the customer pays in the Voucherly checkout page.
 
 ```html
 <button id="pay-button">Pay</button>
@@ -288,7 +286,7 @@ When the Payment closes — the customer paid, or cancelled from the popup — t
 | What your page must handle | Mounting the component again after a redirect | Keeping the pay button available if the popup is closed |
 | Mobile | Inside your page | Opens as a new tab |
 
-Choose the popup when your page cannot be reloaded in the middle of a payment — a single-page application with a cart held in memory, a flow that is hard to resume — or when you do not want to host the form. Choose the iframe when the form must be part of your page.
+Choose the popup when your page cannot be reloaded in the middle of a payment — a single-page application with a cart held in memory, a flow that is hard to resume — or when you do not want to host the form. Choose inline mode when the form must be part of your page.
 
 `redirect` and the callbacks work the same way in both modes, except `onReady`, `onResize` and `onRedirect`, which the popup does not call. **Closing the popup does not cancel the payment**: `onPopupClosed` tells you the window is gone, but the customer may have paid already, and the outcome — the redirect or the callbacks — can still arrive. The Express Checkout Component is always rendered inside your page, and can sit next to a Payment Component in popup mode. Details are in the [reference](./reference.md#popup-mode).
 
@@ -313,15 +311,17 @@ The full list of variables and their defaults is in the [reference](./reference.
 
 ## Content Security Policy
 
-If your site sends a `Content-Security-Policy` header, allow Voucherly.js and its iframe:
+If your site sends a `Content-Security-Policy` header, allow Voucherly.js, the component and the payment providers you have enabled:
 
 ```text
-script-src https://js.voucherly.it;
-frame-src https://checkout.voucherly.it;
+script-src https://js.voucherly.it https://checkout.voucherly.it;
 connect-src https://checkout.voucherly.it;
+frame-src https://checkout.voucherly.it;
+font-src https://checkout.voucherly.it https://fonts.gstatic.com;
+style-src https://fonts.googleapis.com;
 ```
 
-`connect-src` is needed in popup mode, where Voucherly.js reads the status of the Payment from `checkout.voucherly.it` while the popup is open.
+The component runs in your page, so the payment providers' SDKs run there too: add the script, frame and connect hosts of the providers you use. Voucherly.js adds a few `<style>` elements to the `head`: if your policy uses a `nonce`, put it on the `<script>` tag of Voucherly.js and Voucherly.js carries it over to its own elements. `frame-src` is for Google Pay and Apple Pay, which stay in an iframe served by `checkout.voucherly.it`.
 
 ## Test the integration
 

@@ -117,7 +117,7 @@ The Voucherly API returns the newly created Payment object. The key field to foc
 
 ```json [Response]
 {
-    "id": "pay_wxNPzBQ4P5o",
+    "id": "pay_9dKe2WbXp4N",
     "referenceId": "eb8f57f8-241b-4142-b7b0-d308d724541a",
     "mode": "Wallet",
     "customerId": "cs_XBEKOB7mJLM",
@@ -125,7 +125,7 @@ The Voucherly API returns the newly created Payment object. The key field to foc
     "customerLastName": "Rossi",
     "customerEmail": "mario.rossi@email.com",
     "paymentGateways": [],
-    "checkoutUrl": "https://checkout-stg.voucherly.it/pay?Id=pay_wxNPzBQ4P5o",
+    "checkoutUrl": "https://checkout-stg.voucherly.it/pay?Id=pay_9dKe2WbXp4N",
     "redirectOkUrl": "https://www.myecommerce.com/success",
     "redirectKoUrl": "https://www.myecommerce.com/error",
     "callbackUrl": "https://api.myecommerce.com/webhook/payment",

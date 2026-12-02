@@ -169,6 +169,19 @@ You don't have to store the Voucherly `customerId`. Send the ID the customer has
 
 A reference is unique among your Customers in each environment. You can also set it when you create or update a Customer, and find the Customer with `GET /v1/customers?referenceId=user-4821`. Giving a Customer a reference another Customer already has fails with `409 Conflict` and code `REFERENCE_ID_ALREADY_EXISTS`, and `customerId` in the response is the Customer that has it.
 
+## Email only {#email-only}
+
+A Payment with `mode` `Payment` and no `customerId`, no `customer.referenceId` and no verified contact goes to the Customer that already has that email, like a guest order. When several Customers have the email, the one with a `referenceId` wins, then the most recent. When none has it, the Payment creates a new Customer. A phone number alone finds no Customer.
+
+Nobody proved that the email belongs to the payer, so on that Payment:
+
+- the Checkout shows neither the Customer's saved payment methods nor their credit, and does not offer to save the card;
+- the first name, last name and phone number you send only fill the Customer's empty fields and overwrite nothing.
+
+The response and the `customerId` are the same as always. When the customer has an account on your site, send `customer.referenceId`: the Payment always goes to the same person, even after a change of email. When the customer signed in with a confirmed email, also send `customer.emailVerified: true`: the Checkout shows them their saved payment methods and credit, and the details you send update the Customer.
+
+A `customer.referenceId` you have never sent creates a new Customer even when the email is known, unless the email is verified.
+
 ## Companies {#companies}
 
 When your customers order as employees of a company, send the company with the Payment. Voucherly finds it by the ID it has in your system, so there is nothing to create in advance.
