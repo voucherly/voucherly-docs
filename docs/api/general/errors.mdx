@@ -95,3 +95,7 @@ Gli errori vengono restituiti come [problem details (RFC 7807)](https://www.rfc-
     </div>
   </div>
 </div>
+
+## Richieste contemporanee
+
+Due richieste che scrivono la stessa risorsa nello stesso istante, per esempio due aggiornamenti dello stesso cliente che aggiungono lo stesso metadato, possono entrare in conflitto. Voucherly salva la prima e risponde alla seconda `409 Conflict` con `code` uguale a `CONCURRENT_REQUEST`. Ripeti la seconda richiesta: troverà la risorsa già scritta dalla prima.

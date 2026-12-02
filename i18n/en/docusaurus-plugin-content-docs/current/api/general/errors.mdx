@@ -94,3 +94,7 @@ Errors are returned as [problem details (RFC 7807)](https://www.rfc-editor.org/r
     </div>
   </div>
 </div>
+
+## Concurrent requests
+
+Two requests that write the same resource at the same instant, such as two updates of the same customer adding the same metadata key, can conflict. Voucherly saves the first and answers the second with `409 Conflict` and a `code` of `CONCURRENT_REQUEST`. Send the second request again: it will find the resource the first one wrote.
