@@ -44,7 +44,7 @@ Al termine di questa guida saprai come:
 ## Come funziona
 
 1. **Il tuo server crea un Payment** con l'API [Create a Payment](/api/webapi/create-payment) e la tua secret key (chiave segreta), esattamente come per l'Hosted Checkout, e passa l'id del Payment alla tua pagina.
-2. **La tua pagina carica Voucherly.js** e monta un componente con la tua publishable key (chiave pubblicabile) e l'id del Payment. Il componente gira in un iframe servito da `checkout.voucherly.it`, oppure in una finestra popup sul checkout Voucherly: i dati di pagamento del cliente vengono raccolti lì e non raggiungono mai la tua pagina.
+2. **La tua pagina carica Voucherly.js** e monta un componente con la tua publishable key (chiave pubblicabile) e l'id del Payment. Il componente viene disegnato nella tua pagina, isolato dal suo CSS, oppure si apre in una finestra popup sul checkout Voucherly. I numeri di carta vengono inseriti nei campi dei provider di pagamento, in iframe loro, e non raggiungono mai la tua pagina.
 3. **Il cliente paga.** Carte, buoni pasto e wallet vengono gestiti dentro il componente. I metodi di pagamento che richiedono la pagina del provider, come PayPal o Satispay, navigano l'intera pagina e riportano il cliente sulla tua — oppure, in un popup, restano dentro il popup.
 4. **Il cliente arriva sulla tua pagina di esito.** Quando il Payment si chiude, Voucherly.js manda la tua pagina sul `redirectOkUrl` o sul `redirectKoUrl` del Payment, come fa l'Hosted Checkout. Se la tua pagina deve restare dov'è, `redirect: "if_required"` consegna invece l'esito alle tue callback.
 5. **Voucherly avvisa il tuo server** attraverso la callback S2S e l'API. Il tuo server è la fonte di verità per evadere l'ordine.
@@ -219,7 +219,7 @@ Non scrivere codice che ragiona per provider: leggi lo `status` dal tuo server e
 
 ### 5. Metodi di pagamento con redirect
 
-Alcuni metodi di pagamento — PayPal, Satispay, Scalapay, Klarna, i buoni pasto con il login dell'emittente come Edenred e Pluxee — richiedono la pagina del provider. Quando il cliente ne sceglie uno nel componente inline, Voucherly.js naviga **l'intera pagina**, non l'iframe, verso il provider; quando il cliente ha finito, il provider lo rimanda all'URL della tua pagina, con alcuni parametri di query che Voucherly.js consuma e rimuove dalla barra degli indirizzi. In [modalità popup](#inline-o-popup) tutto questo non succede: la pagina del provider si apre dentro il popup, e la tua pagina non viene mai lasciata.
+Alcuni metodi di pagamento — PayPal, Satispay, Scalapay, Klarna, i buoni pasto con il login dell'emittente come Edenred e Pluxee — richiedono la pagina del provider. Quando il cliente ne sceglie uno nel componente inline, Voucherly.js naviga **l'intera pagina** verso il provider; quando il cliente ha finito, il provider lo rimanda all'URL della tua pagina, con alcuni parametri di query che Voucherly.js consuma e rimuove dalla barra degli indirizzi. In [modalità popup](#inline-o-popup) tutto questo non succede: la pagina del provider si apre dentro il popup, e la tua pagina non viene mai lasciata.
 
 Perché il giro funzioni inline, la tua pagina deve poter mostrare di nuovo il componente dopo un ricaricamento:
 
@@ -241,21 +241,19 @@ L'Express Checkout Component è una fila di pulsanti per i metodi di pagamento c
         paymentId: "pay_4vZz3m9kQ1x",
     };
 
-    Voucherly.initExpress(Object.assign({ containerId: "voucherly-express" }, options), {
-        paymentMethods: { wallet: "auto", prepaid: "auto" },
-    });
+    Voucherly.initExpress(Object.assign({ containerId: "voucherly-express" }, options));
 
     Voucherly.init(Object.assign({ containerId: "voucherly-payment" }, options));
 </script>
 ```
 
-I due componenti condividono lo stesso Payment e la stessa sessione, quindi un pagamento avviato in uno si riflette nell'altro, e l'esito viene gestito una volta sola, qualunque componente chiuda il Payment: passa a entrambi lo stesso `redirect` e le stesse callback, come fanno le `options` condivise qui sopra. Apple Pay e Google Pay compaiono solo sui dispositivi e browser che possono pagarci, e solo se sul tuo account è attivo un gateway con il supporto ai wallet; credito personale e quota prepagata compaiono secondo `paymentMethods`, dove `auto` li mostra solo quando coprono l'intero importo residuo — un pulsante express che lascia al cliente un residuo da pagare tradisce il suo scopo.
+I due componenti condividono lo stesso Payment e la stessa sessione, quindi un pagamento avviato in uno si riflette nell'altro, e l'esito viene gestito una volta sola, qualunque componente chiuda il Payment: passa a entrambi lo stesso `redirect` e le stesse callback, come fanno le `options` condivise qui sopra. Apple Pay e Google Pay compaiono solo sui dispositivi e browser che possono pagarci, e solo se sul tuo account è attivo un gateway con il supporto ai wallet. Credito personale e quota prepagata compaiono nella riga express solo quando coprono l'intero importo residuo: un pulsante express che lascia al cliente un residuo da pagare tradisce il suo scopo.
 
-Finché l'Express Checkout Component è montato, il Payment Component nasconde ciò che la riga express mostra già: le proprie righe Apple Pay e Google Pay, e credito personale e quota prepagata quando la riga express li mostra. Ogni metodo viene offerto una volta sola e il form tiene il resto — con `paymentMethods.prepaid: "auto"`, una quota prepagata che non copre l'importo residuo resta fuori dalla riga express e rimane nel form. Non serve impostare nulla sul Payment Component per ottenerlo.
+Finché l'Express Checkout Component è montato, il Payment Component nasconde ciò che la riga express mostra già: Apple Pay e Google Pay, e credito personale e quota prepagata quando la riga express li mostra. Ogni metodo viene offerto una volta sola e il form tiene il resto: una quota prepagata che non copre l'importo residuo resta fuori dalla riga express e rimane nel form. Non serve impostare nulla sul Payment Component per ottenerlo.
 
 ## Inline o popup
 
-Di default il Payment Component viene mostrato inline, dentro la tua pagina, in un iframe. Può anche aprirsi in una **finestra popup** sopra la tua pagina: la tua pagina mostra solo il proprio pulsante di pagamento, e il cliente paga nella pagina di checkout Voucherly.
+Di default il Payment Component viene mostrato inline, disegnato dentro la tua pagina. Può anche aprirsi in una **finestra popup** sopra la tua pagina: la tua pagina mostra solo il proprio pulsante di pagamento, e il cliente paga nella pagina di checkout Voucherly.
 
 ```html
 <button id="pay-button">Paga</button>
@@ -289,7 +287,7 @@ Quando il Payment si chiude — il cliente ha pagato, o ha annullato dal popup �
 | Cosa deve gestire la tua pagina | Montare di nuovo il componente dopo un redirect | Lasciare disponibile il pulsante di pagamento se il popup viene chiuso |
 | Mobile | Dentro la tua pagina | Si apre come una nuova scheda |
 
-Scegli il popup quando la tua pagina non può ricaricarsi a metà di un pagamento — una single-page application con il carrello in memoria, un flusso difficile da riprendere — o quando non vuoi ospitare il modulo. Scegli l'iframe quando il modulo deve far parte della tua pagina.
+Scegli il popup quando la tua pagina non può ricaricarsi a metà di un pagamento — una single-page application con il carrello in memoria, un flusso difficile da riprendere — o quando non vuoi ospitare il modulo. Scegli la modalità inline quando il modulo deve far parte della tua pagina.
 
 `redirect` e le callback funzionano allo stesso modo nelle due modalità, tranne `onReady`, `onResize` e `onRedirect`, che il popup non chiama. **Chiudere il popup non annulla il pagamento**: `onPopupClosed` ti dice che la finestra non c'è più, ma il cliente potrebbe aver già pagato, e l'esito — il redirect o le callback — può ancora arrivare. L'Express Checkout Component viene sempre mostrato dentro la tua pagina, e può stare accanto a un Payment Component in modalità popup. I dettagli sono nel [riferimento](./reference.md#modalità-popup).
 
@@ -314,15 +312,17 @@ L'elenco completo delle variabili e dei loro valori predefiniti è nel [riferime
 
 ## Content Security Policy
 
-Se il tuo sito invia un header `Content-Security-Policy`, consenti Voucherly.js e il suo iframe:
+Se il tuo sito invia un header `Content-Security-Policy`, consenti Voucherly.js, il componente e i provider di pagamento che hai attivato:
 
 ```text
-script-src https://js.voucherly.it;
-frame-src https://checkout.voucherly.it;
+script-src https://js.voucherly.it https://checkout.voucherly.it;
 connect-src https://checkout.voucherly.it;
+frame-src https://checkout.voucherly.it;
+font-src https://checkout.voucherly.it https://fonts.gstatic.com;
+style-src https://fonts.googleapis.com;
 ```
 
-`connect-src` serve in modalità popup, dove Voucherly.js legge lo stato del Payment da `checkout.voucherly.it` finché il popup è aperto.
+Il componente gira nella tua pagina, quindi anche gli SDK dei provider di pagamento girano lì: aggiungi gli host di script, frame e chiamate dei provider che usi. Voucherly.js aggiunge alcuni `<style>` alla `head`: se la tua policy usa un `nonce`, mettilo sul tag `<script>` di Voucherly.js e Voucherly.js lo riporta sui suoi elementi. `frame-src` serve a Google Pay e Apple Pay, che restano in un iframe servito da `checkout.voucherly.it`.
 
 ## Testa l'integrazione
 
