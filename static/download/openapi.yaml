@@ -24,6 +24,8 @@ info:
 
     Publishable keys (`pk_sand_`, `pk_live_`) are meant for client-side code and are **not** accepted by this API: every request authenticated with one is rejected with `401 Unauthorized` and the message "This API call cannot be made with a publishable API key. Use your secret key from your server."
 
+    Live keys work only while the merchant account is active. When it is not, for example while it is suspended for an unpaid Voucherly invoice, every request made with a live key is rejected with `401 Unauthorized` until the account is active again. Sandbox keys keep working.
+
     Provide your API key as the "Voucherly-API-Key" header. For example:
     ```cURL []
     -H  "Voucherly-API-Key: sk_sand_BYsZDnaUWfVKGwHFvLop0dc9Fp1mE8py2Mtgm5aU6IrtCiuJg9s4747J"
@@ -2782,6 +2784,11 @@ components:
           type: string
           description: The card product type (e.g., "Visa Classic", "Mastercard Gold").
           nullable: false
+        fingerprint:
+          type: string
+          description: The identifier the payment gateway gives to the card number, the same on every payment made with that card. It is unique only within the gateway that issued it, so compare two fingerprints only when the payment methods share the gateway. Null when the gateway does not provide one.
+          nullable: true
+          example: Xt5EWLLDS7FJjR1c
       additionalProperties: false
     DirectDebitInfo:
       type: object
@@ -2880,6 +2887,9 @@ components:
           type: string
           description: The identifier of the order this Payment settles in your own systems.
           nullable: true
+        allowPromotions:
+          type: boolean
+          description: Whether the customer can apply promotion codes, loyalty card coupons and loyalty rewards on the Checkout page. Codes sent in `discounts` at creation apply either way.
         mode:
           $ref: '#/components/schemas/Payments.PaymentMode'
         parentPaymentId:
@@ -3144,6 +3154,10 @@ components:
           description: The discounts of this Payment. A discount either states its own `amount`, taken off the subtotal, or carries only a `couponCode` that Voucherly prices. Not allowed with `mode` `Wallet` or `Setup`, nor on a Payment without lines.
           items:
             $ref: '#/components/schemas/Payments.PaymentDiscount.Request'
+        allowPromotions:
+          type: boolean
+          description: Lets the customer apply promotion codes, loyalty card coupons and loyalty rewards on the Checkout page. Defaults to `false`. A discount changes the amount of the Payment after you created it, so read the final amount from the Payment rather than from your own order. Codes you send in `discounts` apply either way. Only a Payment with `lines` takes a discount.
+          nullable: true
         timeout:
           type: integer
           description: Seconds the customer has to complete the checkout, after which the Payment is voided. Without it the checkout has no deadline of its own, and a Payment still `Requested` 12 hours after its creation is voided.
@@ -3177,7 +3191,9 @@ components:
 
             When auto confirm is enabled, payment is automatically confirmed before redirecting customer to RedirectSuccessUrl.\r
 
-            When auto confirm is disabled, payment requires manual confirmation."
+            When auto confirm is disabled, payment requires manual confirmation.\r
+
+            Some payment methods do not support a manual confirmation and capture their transactions as soon as the customer pays, whatever this value. A Payment paid only with them is Confirmed without a manual confirmation."
           nullable: true
         exceedingAmountMode:
           type: string
@@ -3386,14 +3402,16 @@ components:
         discountName:
           type: string
           description: The discount’s name, meant to be displayable to the customer. Not allowed with `couponCode`.
+          maxLength: 100
           nullable: false
         discountDescription:
           type: string
           description: The discount’s description. Use this field to optionally store a long form explanation of the discount for your own rendering purposes. Not allowed with `couponCode`.
+          maxLength: 400
           nullable: true
         amount:
           type: integer
-          description: A positive integer in cents taken off the subtotal, the sum of the lines after their own discounts. Voucherly spreads it on every line except gifts, in proportion to their amount, to split it by VAT rate on the receipt and between food and non-food. Required unless the discount carries a `couponCode`.
+          description: A positive integer in cents taken off the subtotal, the sum of the lines after their own discounts. Voucherly spreads it on every line except gifts, in proportion to their amount, to split it by VAT rate on the receipt and between food and non-food. Required unless the discount carries a `couponCode`. The `amount` of all the discounts adds up to at most the sum of the lines after their own discounts, or the Payment is refused with a 400 whose `parameter` is `Discounts`.
           format: int32
           nullable: true
         couponCode:
@@ -3454,6 +3472,10 @@ components:
           type: integer
           format: int32
           description: In cents, the sum of the lines before any discount.
+        subtotalAmount:
+          type: integer
+          format: int32
+          description: In cents, the sum of the `finalAmount` of the lines, before the discounts of `level` `Subtotal`.
         discountAmount:
           type: integer
           format: int32
@@ -3505,6 +3527,22 @@ components:
           format: int32
           description: In cents, the share of the discounts of `level` `Subtotal` that falls on this line. `finalAmount` does not include it, and `finalAmount - subtotalDiscountAmount` is what the line was paid.
           readOnly: true
+        discounts:
+          type: array
+          description: The discounts of `level` `Line` inside `discountAmount`, each with what it takes off this line. What `discountAmount` holds beyond them is the discount the caller sent on the line.
+          readOnly: true
+          items:
+            type: object
+            properties:
+              discountIndex:
+                type: integer
+                format: int32
+                description: The position of the discount in the `discounts` of the Payment, from 0.
+              amount:
+                type: integer
+                format: int32
+                description: In cents, what the discount takes off this line.
+            additionalProperties: false
         totalAmount:
           type: integer
           format: int32
@@ -3656,9 +3694,11 @@ components:
         - With `customerId` alone, the Payment goes to that Customer.
         - With `referenceId` alone, the Payment goes to the Customer with that reference, and a new Customer with that reference is created when there is none.
         - With both `customerId` and `referenceId`, they must name the same Customer. A Customer with no reference takes `referenceId`, unless another Customer already has it, which fails with `409 Conflict`. A Customer with a different reference fails with `400 Bad Request` and code `CUSTOMER_REFERENCE_ID_MISMATCH`: change the reference by updating the Customer.
-        - With neither, a new Customer is created, unless `emailVerified` or `phoneVerified` find the Customer that already has that email or phone.
+        - With neither, `emailVerified` or `phoneVerified` find the Customer that already has that email or phone. Without a verified contact, a Payment in `Payment` mode goes to the Customer that already has the `email`, like a guest order. Otherwise a new Customer is created.
 
-        A verified email or phone binds the Payment to an existing Customer only when no Customer was found by `customerId` or `referenceId`. The email is tried first, then the phone. With a `referenceId` no Customer has yet, only a Customer without a reference is found, and it takes `referenceId`. The checkout of a Payment shows the saved payment methods and the credit of its Customer: declare a contact verified only when the customer proved it is theirs, for example by logging in with a confirmed email.
+        A verified email or phone binds the Payment to an existing Customer only when no Customer was found by `customerId` or `referenceId`. The email is tried first, then the phone. With a `referenceId` no Customer has yet, only a Customer without a reference is found, and it takes `referenceId`; an email nobody verified never hands a new `referenceId` to an existing Customer. The checkout of a Payment shows the saved payment methods and the credit of its Customer: declare a contact verified only when the customer proved it is theirs, for example by logging in with a confirmed email.
+
+        A Customer found by an email nobody verified keeps its saved payment methods and credit closed on that Payment, and `firstName`, `lastName` and `phoneNumber` only fill its empty fields. The phone number alone never finds a Customer.
 
         It replaces the deprecated `customerEmail`, `customerFirstName`, `customerLastName` and `customerPhoneNumber`: do not send them together with it.
         When both are sent, whichever comes later in the body wins: `customer` replaces all of them, while each of them overwrites only its own field of `customer`.
@@ -3857,6 +3897,41 @@ components:
           items:
             $ref: '#/components/schemas/Payments.PaymentLine.Modifier'
           nullable: true
+        giftCard:
+          type: object
+          description: Only on a line whose `productId` is a voucher of your catalogue. When the payment is confirmed, the line issues one voucher per unit, each with its own code and QR, emailed as a PDF to the customer. A voucher line is never food, so meal vouchers cannot pay for it, and a voucher with tariffs takes exactly one of them in `modifiers`.
+          properties:
+            dedication:
+              type: string
+              description: A message from the buyer, printed on each voucher of the line that has no dedication of its own. At most 300 characters.
+              nullable: true
+            recipients:
+              type: array
+              description: Who each voucher of the line is for, in the order of the vouchers, at most one per unit. The customer still receives every voucher; a recipient with an email also receives an email on behalf of the merchant, with a link to the page of their voucher. The email is used only to deliver the voucher.
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                    description: The recipient's name, printed on the voucher. At most 100 characters.
+                    nullable: true
+                  email:
+                    type: string
+                    description: Where the voucher is sent. Without it the voucher goes only to the customer.
+                    nullable: true
+                  dedication:
+                    type: string
+                    description: A message for this recipient, printed on their voucher instead of the dedication of the line. At most 300 characters.
+                    nullable: true
+                  sendOn:
+                    type: string
+                    format: date
+                    description: The day the recipient's email leaves, from 9:00 Italian time. From today to 365 days ahead, and not after a fixed expiry of the voucher. Without it the email leaves when the payment is confirmed; without an email it is ignored.
+                    nullable: true
+                additionalProperties: false
+              nullable: true
+          additionalProperties: false
+          nullable: true
       additionalProperties: false
     Payments.PaymentLine.Modifier:
       type: object
@@ -3971,7 +4046,12 @@ components:
         paidOnUtc:
           type: string
           format: date-time
-          description: The date and time the transaction was paid, in UTC.
+          description: The date and time the transaction was paid (authorized), in UTC. With a delayed capture the money moves later, at `confirmedOnUtc`.
+          nullable: true
+        confirmedOnUtc:
+          type: string
+          format: date-time
+          description: The date and time the transaction was confirmed (captured), in UTC. Equal to `paidOnUtc` when the gateway captures at payment time, null until the capture and on a transaction that was never captured.
           nullable: true
         currency:
           type: string
