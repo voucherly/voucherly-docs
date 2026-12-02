@@ -77,7 +77,7 @@ Di seguito un esempio del body della richiesta S2S inviata da Voucherly.
 
 ```json
 {
-    "id": "pay_7orq17rP3Kx",
+    "id": "pay_3Fq8LmTzR2v",
     "tenant": "sand",
     "mode": "Payment",
     "referenceId": "eb8f57f8-241b-4142-b7b0-d308d724541a",
