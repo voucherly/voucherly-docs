@@ -865,7 +865,7 @@ paths:
                 value:
                   mode: Payment
                   customerId: cs_5vY3nKp8QwR
-                  selectedPaymentGatewayId: SATISPAY
+                  selectedPaymentGatewayId: SATISPY
                   redirectOkUrl: https://httpbin.org/get
                   redirectKoUrl: https://httpbin.org/get
                   country: IT
@@ -1857,6 +1857,7 @@ paths:
         '200':
           description: |
             A dictionary with an `items` property that contains an array of PaymentGateway objects. Each entry in the array is a separate PaymentGateway object.
+            The customer's own balances come first, the Voucherly credit (`WALLET`) and then the prepaid amount of their company (`PREPAID`), so your checkout can list the options in this order.
           content:
             application/json:
               schema:
@@ -4781,6 +4782,19 @@ components:
           type: string
           description: URL of the icon to display for this payment gateway.
           nullable: true
+        checkoutName:
+          type: string
+          description: The name the Payment Component shows the customer for this payment gateway, such as "Credito personale" for the customer's Voucherly credit or "Quota prepagata" for the prepaid amount of their company. Use it for your own checkout option of a gateway with no modalities, so it reads the same as the component.
+          nullable: false
+          example: Credito personale
+        checkoutImages:
+          type: array
+          items:
+            type: string
+          description: URLs of the images of this payment gateway, to show side by side in your own checkout option. Empty for the customer's own balances, the Voucherly credit and the prepaid amount, which are shown by name only.
+          nullable: false
+          example:
+            - https://voucherly-media.s3.eu-central-1.amazonaws.com/gateways/satispay.png
         isActive:
           type: boolean
           description: Indicates whether this payment gateway is currently active and available for use.
