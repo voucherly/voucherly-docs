@@ -75,6 +75,35 @@ The plugin supports the WooCommerce checkout and is compatible with most premium
 
 You can use the Checkout Blocks for WooCommerce to customize your checkout.
 
+### Store
+
+If your e-commerce sells for more than one store, for example with in-store pickup, you can assign each payment to the store of the order. Voucherly uses it in the reports per store and to choose the payment gateway accounts of that store, unless your API key has a configuration of its own: see [Per-store configuration](../../about/resources/payment-gateways/per-store-configuration.md).
+
+WooCommerce does not know which store the customer chose: the theme or the plugin that handles the store choice does. This is why the Voucherly plugin asks for the store through the `voucherly_payment_store` filter, which your site's developer adds, for example in the theme's `functions.php`.
+
+The filter receives `null` and the WooCommerce order, and returns one of these values:
+
+- A `VoucherlyApi\Request\CreatePaymentRequestStore` object, with your own store identifiers in `externalId1` and `externalId2`, for example the store code in your management system, and the `name`. When no Voucherly store has those identifiers, Voucherly creates one with that name.
+- The ID of a Voucherly store, in the form `sto_01jkqh8ksaeszr3kme0vcq0hbz`.
+
+With any other value the payment is created without a store. These are the `store` and `storeId` fields of [Create a Payment](/api/webapi/create-payment).
+
+```php
+add_filter('voucherly_payment_store', function ($store, $order) {
+    $store = new \VoucherlyApi\Request\CreatePaymentRequestStore();
+    $store->externalId1 = 'MI01';
+    $store->name = 'Milano Centro';
+
+    return $store;
+}, 10, 2);
+```
+
+:::info
+With a publishable key the customer pays on the checkout page and the payment is created before the order. In that case the filter receives `null` instead of the order, and the store has to be read from the customer's session, for example from the cookie where your plugin keeps the chosen store.
+
+When the customer changes store before paying, the plugin moves the payment to the new store and the checkout shows the payment methods of its configuration. After a partial payment the store no longer changes.
+:::
+
 ### Updates
 
 You can update the plugin in your backend and the CMS marketplace, or via SFTP.
