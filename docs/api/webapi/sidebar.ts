@@ -198,6 +198,12 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api/webapi/update-payment",
+          label: "Update a Payment",
+          className: "api-method patch",
+        },
+        {
+          type: "doc",
           id: "api/webapi/confirm-payment",
           label: "Confirm a Payment",
           className: "api-method post",

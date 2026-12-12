@@ -76,6 +76,35 @@ Il plugin supporta il checkout di WooCommerce ed è compatibile con la maggior p
 
 Puoi usare i Checkout Blocks per WooCommerce per personalizzare il tuo checkout.
 
+### Punto vendita
+
+Se il tuo e-commerce vende per più punti vendita, ad esempio con il ritiro in negozio, puoi assegnare ogni pagamento al punto vendita dell'ordine. Voucherly lo usa nei report per punto vendita e per scegliere gli account del gateway di pagamento di quel punto vendita, se la tua API key non ha una configurazione propria: vedi [Configurazione per punto vendita](../../about/resources/payment-gateways/per-store-configuration.md).
+
+WooCommerce non sa quale punto vendita ha scelto il cliente: lo sa il tema o il plugin che gestisce la scelta del negozio. Per questo il plugin Voucherly chiede il punto vendita con il filtro `voucherly_payment_store`, che lo sviluppatore del tuo sito aggiunge, ad esempio nel `functions.php` del tema.
+
+Il filtro riceve `null` e l'ordine WooCommerce, e restituisce uno di questi valori:
+
+- Un oggetto `VoucherlyApi\Request\CreatePaymentRequestStore`, con i tuoi identificativi del negozio in `externalId1` ed `externalId2`, ad esempio il codice del negozio nel tuo gestionale, e il `name`. Se nessun punto vendita Voucherly ha quegli identificativi, Voucherly lo crea con quel nome.
+- L'ID di un punto vendita Voucherly, nella forma `sto_01jkqh8ksaeszr3kme0vcq0hbz`.
+
+Con qualsiasi altro valore il pagamento viene creato senza punto vendita. Sono i campi `store` e `storeId` di [Create a Payment](/api/webapi/create-payment).
+
+```php
+add_filter('voucherly_payment_store', function ($store, $order) {
+    $store = new \VoucherlyApi\Request\CreatePaymentRequestStore();
+    $store->externalId1 = 'MI01';
+    $store->name = 'Milano Centro';
+
+    return $store;
+}, 10, 2);
+```
+
+:::info
+Con una publishable key (chiave pubblicabile) il cliente paga nella pagina di checkout e il pagamento viene creato prima dell'ordine. In quel caso il filtro riceve `null` al posto dell'ordine e il punto vendita va letto dalla sessione del cliente, ad esempio dal cookie in cui il tuo plugin salva il negozio scelto.
+
+Se il cliente cambia negozio prima di pagare, il plugin sposta il pagamento sul nuovo punto vendita e il checkout mostra i metodi di pagamento della sua configurazione. Dopo un pagamento parziale il punto vendita non cambia più.
+:::
+
 ### Aggiornamenti
 
 Puoi aggiornare il plugin dal tuo backend e dal marketplace del CMS, oppure via SFTP.
