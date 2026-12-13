@@ -446,6 +446,24 @@ How much the meal vouchers can still pay on the Payment of the Payment Component
 
 After a partial payment the component loads again, and the value is updated at its `onReady`.
 
+### Voucherly.canMakePayment(options)
+
+Tells which wallets the customer's browser can pay with. It needs no Payment: call it when your checkout loads, to show your Google Pay or Apple Pay row only where it works, for example from `canMakePayment` of a WooCommerce Blocks payment method.
+
+```js
+const { applePay, googlePay } = await Voucherly.canMakePayment({
+    publicKey: "pk_live_…",
+});
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `publicKey` | `string` (**required**) | As in `Voucherly.init`. |
+
+It returns a promise of `{ applePay: boolean, googlePay: boolean }`. It checks the device, not your account: read the rows to show from [List all PaymentGateways](/api/webapi/list-payment-gateway) first, and look at the wallet of each. `GPAY` and `NEXI:googlepay` are Google Pay, `APLPAY` is Apple Pay. A provider's express, such as `STRIPE:express`, shows either, so it works when at least one is `true`, and the provider may still show neither.
+
+Every call on the page shares one check. Without an answer within 5 seconds both wallets are `false`. It rejects only when `publicKey` is missing or is not a `pk_` key.
+
 ### Voucherly.destroy()
 
 Removes both components and their listeners.

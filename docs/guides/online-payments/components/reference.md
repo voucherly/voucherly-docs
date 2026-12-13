@@ -447,6 +447,24 @@ Quanto possono ancora pagare i buoni pasto sul Payment del Payment Component, co
 
 Dopo un pagamento parziale il componente si ricarica, e il valore si aggiorna al suo `onReady`.
 
+### Voucherly.canMakePayment(options)
+
+Dice con quali wallet il browser del cliente può pagare. Non serve un Payment: chiamalo al caricamento del checkout per mostrare la tua voce Google Pay o Apple Pay solo dove funziona, per esempio dal `canMakePayment` di un metodo di pagamento di WooCommerce Blocks.
+
+```js
+const { applePay, googlePay } = await Voucherly.canMakePayment({
+    publicKey: "pk_live_…",
+});
+```
+
+| Parametro | Tipo | Descrizione |
+| --- | --- | --- |
+| `publicKey` | `string` (**obbligatorio**) | Come in `Voucherly.init`. |
+
+Restituisce una promessa di `{ applePay: boolean, googlePay: boolean }`. Controlla il dispositivo, non il tuo account: le voci da mostrare le leggi prima da [List all PaymentGateways](/api/webapi/list-payment-gateway), e per ciascuna guardi il suo wallet. `GPAY` e `NEXI:googlepay` sono Google Pay, `APLPAY` è Apple Pay. L'express di un provider, come `STRIPE:express`, mostra l'uno o l'altro, quindi funziona quando almeno uno dei due è `true`, e il provider può comunque non mostrarne nessuno.
+
+Tutte le chiamate della pagina condividono un solo controllo. Senza risposta entro 5 secondi tutti e due i wallet valgono `false`. Viene rifiutata solo quando `publicKey` manca o non è una chiave `pk_`.
+
 ### Voucherly.destroy()
 
 Rimuove entrambi i componenti e i loro listener.
