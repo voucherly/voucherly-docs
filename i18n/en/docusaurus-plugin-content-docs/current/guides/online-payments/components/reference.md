@@ -221,6 +221,49 @@ Voucherly.initExpress({
 | `paymentGateways.voucherlyCustoms.prepaid.show` | `"auto"` \| `"never"` | The prepaid quota of the customer, with the same values. |
 | `paymentGateways.allowed` | `string[]` \| `null` | Shows only the methods listed, with the same entries as the Payment Component. |
 
+## Voucherly.initFiscalDocuments(options, componentOptions)
+
+Shows the receipt and invoice element: the email for the receipt and the invoice request, as you set them in Voucherly, the same as on Voucherly's payment page. The `billingDetails` you sent when creating the Payment are already in the fields, and the customer corrects them. Put it in your checkout, usually above the Payment Component, on the same Payment.
+
+```js
+Voucherly.initFiscalDocuments({
+    publicKey: "pk_live_…",
+    paymentId: "pay_…",
+    containerId: "voucherly-fiscal-documents",
+    onReady: ({ empty }) => {
+        document.getElementById("voucherly-fiscal-documents").hidden = empty;
+    },
+});
+```
+
+While something you made mandatory is missing, such as the billing data when every payment asks for an invoice, or the receipt's email, no payment of the page starts: the Payment Component and the Express stay locked, Apple Pay and Google Pay included, [`onLockedAttempt`](#onlockedattemptevent) receives `blockedBy: "fiscalDocuments"`, and [`Voucherly.submit()`](#voucherlysubmit) answers `locked`. The element brings the customer to what is missing. Once the customer saves, the components unlock without reloading the page. This lock adds to your own `locked`, which stays as you set it.
+
+The element also locks the payments until it is drawn. If it cannot be drawn it calls `onError` and locks nothing, but Voucherly still declines the payment of a Payment whose invoice lacks its data. It shows nothing, and locks nothing, when you issue neither receipts nor invoices.
+
+### options
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `publicKey` | `string` | yes | Your publishable key, `pk_live_…` or `pk_sand_…`. |
+| `paymentId` | `string` | yes | The same Payment as the Payment Component, `pay_…`. |
+| `containerId` | `string` | yes | The id of the page element to show it in. |
+| `onReady` | `function` | | Called once, when the element is drawn, with `{ blocker, complete, empty }`. |
+| `onChange` | `function` | | Called with `{ blocker, complete }` when what is missing changes, for example when the customer saves the billing data. |
+| `onResize` | `function` | | Called with the height, once it settles. |
+| `onError` | `function` | | Called with `{ code }` when the element cannot be drawn. |
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `blocker` | `string` | What is missing before paying: `"receipt_email"` the receipt's email, `"invoice"` the invoice data, `"none"` nothing. |
+| `complete` | `boolean` | `true` when nothing locks the payment. |
+| `empty` | `boolean` | Only in `onReady`: `true` when the element has nothing to ask, and you can hide its container. |
+
+### componentOptions
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `appearance.variables` | `object` | See [Appearance](#appearance). |
+
 ## Voucherly.paymentMessages(options)
 
 Shows the official message of each pay-later gateway active on your account — PayPal Pay Later, Klarna, Scalapay, HeyLight, Floa — and for Younited Pay, which has no message of its own, a box drawn by Voucherly with Younited's figures, one under the other, so the customer sees "3 interest-free payments of €15" before choosing how to pay. It needs no Payment: put it on a product page, in the cart, or next to any price.
@@ -342,6 +385,7 @@ The customer tried to pay while the component is `locked`, and no payment starte
 | Field | Type | Description |
 | --- | --- | --- |
 | `paymentGatewayId` | `string` | The payment method the customer tried, when there is one. |
+| `blockedBy` | `string` | `"fiscalDocuments"` when the [receipt and invoice element](#voucherlyinitfiscaldocumentsoptions-componentoptions) stopped the payment, and already brought the customer to what is missing. Absent when only your own `locked` stopped it. |
 
 ### onProcessing(event)
 
@@ -408,7 +452,7 @@ Returns a promise of `{ status }`, settled once the component has handled the su
 | --- | --- |
 | `done` | The attempt is over, whatever its outcome. |
 | `no_method` | The customer has not chosen a payment method: the component asks for one. This includes the credit top-up panel being open: a top-up starts only from its own button, never from `submit()`. |
-| `locked` | The component is `locked`, and called `onLockedAttempt`. |
+| `locked` | The component is `locked`, or the receipt and invoice element waits for mandatory data, and called `onLockedAttempt`. |
 | `unanswered` | The component did not answer. |
 
 ```js
@@ -466,13 +510,13 @@ Every call on the page shares one check. Without an answer within 5 seconds both
 
 ### Voucherly.destroy()
 
-Removes both components and their listeners.
+Removes every component, the receipt and invoice element included, and their listeners.
 
 In popup mode the popup stays open, because the customer may be paying in it: Voucherly.js stops following the Payment, and a new `Voucherly.init` with the same `paymentId` picks it up again.
 
 ### Voucherly.destroyComponent(name)
 
-Removes one component, `"element"` or `"express"`.
+Removes one component, `"element"`, `"express"` or `"fiscalDocuments"`.
 
 ## Errors
 

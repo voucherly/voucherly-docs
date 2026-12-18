@@ -222,6 +222,49 @@ Voucherly.initExpress({
 | `paymentGateways.voucherlyCustoms.prepaid.show` | `"auto"` \| `"never"` | La quota prepagata del cliente, con gli stessi valori. |
 | `paymentGateways.allowed` | `string[]` \| `null` | Mostra solo i metodi elencati, con le stesse voci del Payment Component. |
 
+## Voucherly.initFiscalDocuments(options, componentOptions)
+
+Mostra l'elemento scontrino e fattura: l'email per lo scontrino e la richiesta della fattura, come le hai impostate in Voucherly, uguali a quelle della pagina di pagamento di Voucherly. I `billingDetails` che hai mandato creando il Payment sono già nei campi, e il cliente li corregge. Mettilo nel tuo checkout, di solito sopra il Payment Component, sullo stesso Payment.
+
+```js
+Voucherly.initFiscalDocuments({
+    publicKey: "pk_live_…",
+    paymentId: "pay_…",
+    containerId: "voucherly-fiscal-documents",
+    onReady: ({ empty }) => {
+        document.getElementById("voucherly-fiscal-documents").hidden = empty;
+    },
+});
+```
+
+Finché manca qualcosa che hai reso obbligatorio, come i dati di fatturazione con la fattura chiesta per ogni pagamento o l'email dello scontrino, nessun pagamento della pagina parte: Payment Component ed Express restano bloccati, Apple Pay e Google Pay compresi, [`onLockedAttempt`](#onlockedattemptevent) riceve `blockedBy: "fiscalDocuments"` e [`Voucherly.submit()`](#voucherlysubmit) risponde `locked`. L'elemento porta il cliente a quello che manca. Quando il cliente salva, i componenti si sbloccano senza ricaricare la pagina. Il blocco si somma al tuo `locked`, che resta com'è.
+
+L'elemento blocca i pagamenti anche finché non è disegnato. Se non si può disegnare chiama `onError` e non blocca più nulla, ma Voucherly rifiuta comunque il pagamento di un Payment la cui fattura non ha i dati. Non mostra nulla, e non blocca nulla, se non emetti né scontrino né fattura.
+
+### options
+
+| Parametro | Tipo | Obbligatorio | Descrizione |
+| --- | --- | --- | --- |
+| `publicKey` | `string` | sì | La chiave pubblicabile, `pk_live_…` o `pk_sand_…`. |
+| `paymentId` | `string` | sì | Lo stesso Payment del Payment Component, `pay_…`. |
+| `containerId` | `string` | sì | L'id dell'elemento della pagina in cui mostrarlo. |
+| `onReady` | `function` | | Chiamata una volta, a elemento disegnato, con `{ blocker, complete, empty }`. |
+| `onChange` | `function` | | Chiamata con `{ blocker, complete }` quando cambia quello che manca, per esempio quando il cliente salva i dati di fatturazione. |
+| `onResize` | `function` | | Chiamata con l'altezza, quando si assesta. |
+| `onError` | `function` | | Chiamata con `{ code }` quando l'elemento non si può disegnare. |
+
+| Campo | Tipo | Descrizione |
+| --- | --- | --- |
+| `blocker` | `string` | Quello che manca prima di pagare: `"receipt_email"` l'email dello scontrino, `"invoice"` i dati della fattura, `"none"` niente. |
+| `complete` | `boolean` | `true` quando niente blocca il pagamento. |
+| `empty` | `boolean` | Solo in `onReady`: `true` quando l'elemento non ha niente da chiedere, e puoi nascondere il suo contenitore. |
+
+### componentOptions
+
+| Parametro | Tipo | Descrizione |
+| --- | --- | --- |
+| `appearance.variables` | `object` | Vedi [Aspetto](#aspetto). |
+
 ## Voucherly.paymentMessages(options)
 
 Mostra il messaggio ufficiale di ogni gateway a rate attivo sul tuo account — Paga in 3 rate di PayPal, Klarna, Scalapay, HeyLight, Floa — e per Younited Pay, che un messaggio suo non ce l'ha, un riquadro disegnato da Voucherly con i numeri di Younited, uno sotto l'altro, così il cliente vede «3 rate senza interessi da 15 €» prima di scegliere come pagare. Non serve un Payment: mettilo nella scheda di un prodotto, nel carrello o accanto a qualunque prezzo.
@@ -343,6 +386,7 @@ Il cliente ha provato a pagare mentre il componente è `locked`, e nessun pagame
 | Campo | Tipo | Descrizione |
 | --- | --- | --- |
 | `paymentGatewayId` | `string` | Il metodo di pagamento che il cliente ha provato, quando c'è. |
+| `blockedBy` | `string` | `"fiscalDocuments"` quando il pagamento l'ha fermato l'[elemento scontrino e fattura](#voucherlyinitfiscaldocumentsoptions-componentoptions), che ha già portato il cliente a quello che manca. Assente quando l'ha fermato solo il tuo `locked`. |
 
 ### onProcessing(event)
 
@@ -409,7 +453,7 @@ Restituisce una promise di `{ status }`, risolta quando il componente ha gestito
 | --- | --- |
 | `done` | Il tentativo è finito, qualunque sia l'esito. |
 | `no_method` | Il cliente non ha scelto un metodo di pagamento: il componente glielo chiede. Vale anche con il pannello di ricarica del credito aperto: la ricarica parte solo dal suo pulsante, mai da `submit()`. |
-| `locked` | Il componente è `locked`, e ha chiamato `onLockedAttempt`. |
+| `locked` | Il componente è `locked`, o l'elemento scontrino e fattura aspetta dati obbligatori, e ha chiamato `onLockedAttempt`. |
 | `unanswered` | Il componente non ha risposto. |
 
 ```js
@@ -467,13 +511,13 @@ Tutte le chiamate della pagina condividono un solo controllo. Senza risposta ent
 
 ### Voucherly.destroy()
 
-Rimuove entrambi i componenti e i loro listener.
+Rimuove tutti i componenti, l'elemento scontrino e fattura compreso, e i loro listener.
 
 In modalità popup il popup resta aperto, perché il cliente potrebbe stare pagando: Voucherly.js smette di seguire il Payment, e un nuovo `Voucherly.init` con lo stesso `paymentId` lo riprende.
 
 ### Voucherly.destroyComponent(name)
 
-Rimuove un componente, `"element"` o `"express"`.
+Rimuove un componente, `"element"`, `"express"` o `"fiscalDocuments"`.
 
 ## Errori
 
