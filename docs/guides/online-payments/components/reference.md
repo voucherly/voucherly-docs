@@ -208,6 +208,8 @@ Voucherly.initExpress({
 });
 ```
 
+L'Express chiama `onReady({ height, empty })` una volta per caricamento, quando i suoi pulsanti sono disegnati, il che per l'express di un provider può richiedere un paio di secondi. Con `empty: true` su questo dispositivo non c'è niente con cui pagare, per esempio `paymentGateways.allowed: ["APLPAY"]` in Chrome, o l'express di un provider che non disegna nessun pulsante: l'iframe è allora alto 0px, e al suo posto puoi mostrare un tuo messaggio o un altro metodo di pagamento.
+
 ### componentOptions
 
 | Parametro | Tipo | Descrizione |
@@ -328,13 +330,14 @@ Il componente è stato mostrato ed è interattivo.
 
 | Campo | Tipo | Descrizione |
 | --- | --- | --- |
-| `height` | `number` | Solo per l'Express Checkout Component: altezza in pixel, già applicata al suo iframe. Il Payment Component prende la sua altezza nella pagina da solo. |
+| `height` | `number` | Solo per l'Express Checkout Component: altezza in pixel dei pulsanti disegnati, già applicata al suo iframe; i cambi successivi arrivano da `onResize`. Il Payment Component prende la sua altezza nella pagina da solo. |
+| `empty` | `boolean` | Solo per l'Express Checkout Component: `true` quando su questo dispositivo non ha niente da mostrare, e il suo iframe è alto 0px. È l'unico segnale di un Express vuoto: un `onResize(0)` è un'altezza, non questo. |
 | `resumed` | `boolean` | `true` quando il componente si sta ricaricando dopo che il cliente è tornato da un metodo di pagamento con redirect. |
 | `mealVoucherSummary` | `object` \| `null` | Solo per il Payment Component, come lo restituisce [`Voucherly.getMealVoucherSummary`](#voucherlygetmealvouchersummary). |
 
 ### onResize(height)
 
-L'altezza del componente è cambiata, per esempio quando il cliente ha aperto un metodo di pagamento. Il componente la prende da solo; la callback viene chiamata una volta, con l'altezza finale, quando l'altezza si è assestata. Usala solo se il tuo layout deve reagire.
+L'altezza del componente è cambiata, per esempio quando il cliente ha aperto un metodo di pagamento. Il componente la prende da solo; la callback viene chiamata una volta, con l'altezza finale, quando l'altezza si è assestata. Usala solo se il tuo layout deve reagire. Anche un'altezza di 0 viene applicata all'iframe dell'Express.
 
 ### onPaymentComplete(event)
 
@@ -506,6 +509,8 @@ const { applePay, googlePay } = await Voucherly.canMakePayment({
 | `publicKey` | `string` (**obbligatorio**) | Come in `Voucherly.init`. |
 
 Restituisce una promessa di `{ applePay: boolean, googlePay: boolean }`. Controlla il dispositivo, non il tuo account: le voci da mostrare le leggi prima da [List all PaymentGateways](/api/webapi/list-payment-gateway), e per ciascuna guardi il suo wallet. `GPAY` e `NEXI:googlepay` sono Google Pay, `APLPAY` è Apple Pay. L'express di un provider, come `STRIPE:express`, mostra l'uno o l'altro, quindi funziona quando almeno uno dei due è `true`, e il provider può comunque non mostrarne nessuno.
+
+Non può prevedere che cosa decide l'express di un provider. Quell'express interroga l'SDK del provider, che tiene conto anche del tuo account presso il provider, come i wallet attivi e il dominio registrato per Apple Pay, e può giudicare il browser in modo diverso: un Chrome desktop che emula un telefono riceve qui `googlePay: true` e da Stripe nessun pulsante Google Pay. Quando succede l'Express chiama `onReady` con `empty: true`, quindi un negozio che lo monta per la voce dell'express di un provider deve gestire quel caso.
 
 Tutte le chiamate della pagina condividono un solo controllo. Senza risposta entro 5 secondi tutti e due i wallet valgono `false`. Viene rifiutata solo quando `publicKey` manca o non è una chiave `pk_`.
 
