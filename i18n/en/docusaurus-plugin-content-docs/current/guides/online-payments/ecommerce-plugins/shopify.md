@@ -1,11 +1,11 @@
 ---
 sidebar_position: 3
-description: "Connect Voucherly to Shopify: create a custom app, configure API scopes and a manual payment method to accept meal vouchers via asynchronous checkout."
+description: "Connect Voucherly to Shopify: create an app in the Dev Dashboard, install it on your store and add a manual payment method to accept meal vouchers."
 keywords:
   - Voucherly Shopify
   - Shopify plugin
   - Shopify payment
-  - custom app
+  - Shopify Dev Dashboard
   - meal vouchers
   - manual payment method
 ---
@@ -24,34 +24,27 @@ Shopify does not allow direct integration of external payment methods within its
 
 ## Configuration
 
-A full video tutorial is available [here](https://www.youtube.com/watch?v=53d6BCiExeg).
+Voucherly reaches your store through an app you create yourself, in the Shopify Dev Dashboard. Since January 1, 2026 Shopify no longer lets you create custom apps from the store admin: if you connected Voucherly before that date, your app keeps working, see [App created in the admin before 2026](#app-created-in-the-admin-before-2026).
+
+To create the app you need the **App developer** role, or to be the owner or an administrator of the Shopify organization. A collaborator can't open the Dev Dashboard.
 
 ### Shopify
 
-1. Sign in to your Shopify backend.
-2. If necessary, [allow custom app development](https://help.shopify.com/it/manual/apps/app-types/custom-apps#enable-custom-app-development).
-    - Go to **Settings > Apps and sales channels**
-    - Click **Develop apps**.
-    - Click **Allow custom app development**.
-    - Read the warning and information provided, and then click **Allow custom app development**.
-3. [Create a custom app](https://help.shopify.com/it/manual/apps/app-types/custom-apps).
-    - Go to **Settings > Apps and sales channels**
-    - Click **Develop apps**.
-    - Click **Create a custom app**.
-    - In the modal window, enter the **App name** and select an **App developer**. The app developer can be the store owner, or any staff or collaborator account with the Develop apps permission.
-    - Click **Create app**.
-4. Select API scopes.
-    - Go to **Configuration > Admin API integration**.
-    - Click **Configure**.
-    - Select the following scopes: `write_order_edits`, `read_order_edits`, `write_orders`, `read_orders`, `read_products`.
-    - Click **Save**.
-5. Install the app to get the API access token and API secret key from **API credentials**.
-    - Go to **API credentials**.
-    - Click **Install app**.
-    - Reveal and copy *Admin API access token*.
-    - Copy *API key*.
-    - Copy *API secret key*.
-6. [Create a custom manual payment method](https://help.shopify.com/it/manual/payments/manual-payments#crea-un-metodo-di-pagamento-manuale-personalizzato).
+1. Sign in to the Shopify admin and open the Dev Dashboard: go to **Settings > Apps** and click **Develop apps**.
+2. [Create the app](https://shopify.dev/docs/apps/build/dev-dashboard/create-apps-using-dev-dashboard).
+    - In **Apps**, click **Create app** in the top right corner.
+    - Choose **Start from Dev Dashboard**, name the app, for example *Voucherly*, and click **Create**.
+3. Set the scopes and release the version.
+    - On the **Versions** page, fill in **App URL** with any address, for example `https://voucherly.it`: the app has no pages of its own. Leave **Allowed redirection URL(s)** empty.
+    - In **Scopes**, enter `read_orders`, `write_orders` and `read_products`.
+    - Click **Release**.
+4. Install the app on your store.
+    - In the app's **Installs** card, click **Install app**.
+    - Choose your store and click **Install**.
+5. Copy the credentials.
+    - Open the app's **Settings**.
+    - Copy the **Client ID** and the **Client secret**.
+6. [Create a custom manual payment method](https://help.shopify.com/en/manual/payments/manual-payments).
     - Go to **Settings > Payments**.
     - In the **Manual payment methods** section, select **Create custom payment method**.
     - In **Custom payment method name**, enter the name of your payment method. The payment method does not necessarily need to be called "Voucherly", but it must include the word "Voucherly". For example *Buoni Pasto - Paga con Voucherly*.
@@ -67,8 +60,15 @@ A full video tutorial is available [here](https://www.youtube.com/watch?v=53d6BC
 1. Sign in to the Dashboard.
 2. Go to **Impostazioni** > **Attività** > **[Integrazioni](https://dashboard.voucherly.it/merchant/integrations)** and click on Shopify:
     - Click on ⚙️ next to *Parametri*.
-    - Edit your settings.
+    - Enter **Shopify URL**, **Client ID**, **Client secret** and, if you use it, the **Food Product Tag**.
     - Click **Modifica**.
+3. Click **Attiva**. Voucherly checks the credentials and subscribes to the store's order updates: if something is wrong, the message tells you what to fix.
+
+### App created in the admin before 2026
+
+An app created in the store admin before January 1, 2026 keeps working with the credentials you already entered: the **Admin API access token** and the **API secret key**. You don't need to change anything.
+
+If you later move to a Dev Dashboard app, enter **Client ID** and **Client secret**: when they are there, Voucherly uses them.
 
 ## User guide
 
@@ -80,7 +80,9 @@ Shopify uses a standard checkout process that doesn’t support external payment
 - The customer automatically receives an email containing a payment link.
 - By clicking the link, the customer is redirected to Voucherly.
 - The customer completes the payment on Voucherly.
-- After the payment is completed, the Shopify order is automatically marked as paid.
+- After the payment is completed, the Shopify order is automatically marked as paid and the customer goes back to the order status page.
+
+On the Basic plan Shopify doesn't give apps the customer's email and phone, so the link isn't sent automatically. Find the payment in the Dashboard, under **Pagamenti**, by searching for the order name (for example `#1234`), and copy the link to send to the customer from there.
 
 :::info support
 
