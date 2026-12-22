@@ -85,6 +85,7 @@ The same object is accepted by `Voucherly.init` and `Voucherly.initExpress`.
 | `onRedirect` | `function` | |
 | `onLockedAttempt` | `function` | |
 | `onProcessing` | `function` | |
+| `onMethodChange` | `function` | |
 | `onWalletClick` | `function` | |
 | `onWalletConfirm` | `function` | |
 
@@ -105,6 +106,7 @@ The same object is accepted by `Voucherly.init` and `Voucherly.initExpress`.
 | `paymentGateways.allowed` | `string[]` \| `null` | Shows only the methods listed. An entry can be the `id` of a gateway that `GET /v1/payment_gateways` returns (for example `STRIPE`), with all its modalities. It can be a single modality, as the gateway `id`, a colon and the `code` that `include=Methods` returns (for example `STRIPE:cards` for cards without Apple Pay and Google Pay, or `SATISPY:digital`). Or it can be a type, which takes every method of that type, such as `MealVoucher` for one option with every meal voucher. Use it when your checkout has one option per method: mount the component in the option the customer chose, limited to that method. The limit holds after a partial payment too, and the customer pays the rest from another option of your checkout. An option that cannot pay what remains shows a message, such as the meal vouchers once their share is used up, so hide the meal-voucher option when `foodAmount` minus `paidVoucherAmount` is zero. When one method is left, the component opens it. Default `null`, no limit. To switch gateway on the same payment, use [`Voucherly.configure`](#voucherlyconfigurename-options). |
 | `layout` | `string` \| `object` | How the methods are laid out. See [Layout](#layout). |
 | `showSubmitButton` | `boolean` | Whether the component shows its own pay button. Default `true`. With `false`, submit the form from your page with [`Voucherly.submit()`](#voucherlysubmit). |
+| `showProviderButtons` | `boolean` | Whether the component shows the provider's own pay button, such as PayPal's, in place of its own for that method. Defaults to `showSubmitButton`. With `showSubmitButton: false` and this `true`, hide your own button while [`onMethodChange`](#onmethodchangeevent) says `ownButton: true`. |
 | `locked` | `boolean` | While `true` no payment starts from the component, Apple Pay and Google Pay included, and Voucherly.js calls [`onLockedAttempt`](#onlockedattemptevent) instead. Default `false`. Keep it current with [`Voucherly.configure`](#voucherlyconfigurename-options) while something is missing on your page, such as the acceptance of your terms. |
 
 Apple Pay and Google Pay also need a gateway with wallet support enabled on your account. When the Express Checkout Component is on the same page, the Payment Component does not show them, whatever `paymentGateways.wallets` says: they are already in the express row. Personal credit and prepaid quota are left out of the Payment Component in the same way whenever the express row shows them, that is when they cover the whole remaining amount.
@@ -206,6 +208,8 @@ Voucherly.initExpress({
     paymentGateways: { voucherlyCustoms: { prepaid: { show: "never" } } },
 });
 ```
+
+The Express calls `onReady({ height, empty })` once per load, when its buttons are drawn, which for a payment provider's express can take a couple of seconds. With `empty: true` there is nothing to pay with on this device, for example `paymentGateways.allowed: ["APLPAY"]` in Chrome, or a provider's express whose provider draws no button: the iframe is then 0px tall, and you can show your own message or another payment method in its place.
 
 ### componentOptions
 
@@ -327,13 +331,14 @@ The component is rendered and interactive.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `height` | `number` | Express Checkout Component only: height in pixels, already applied to its iframe. The Payment Component takes its height in your page by itself. |
+| `height` | `number` | Express Checkout Component only: height in pixels of the drawn buttons, already applied to its iframe; later changes come through `onResize`. The Payment Component takes its height in your page by itself. |
+| `empty` | `boolean` | Express Checkout Component only: `true` when it has nothing to show on this device, and its iframe is 0px tall. It is the only signal of an empty Express: an `onResize(0)` is a height, not this. |
 | `resumed` | `boolean` | `true` when the component is loading again after the customer came back from a redirect-based payment method. |
 | `mealVoucherSummary` | `object` \| `null` | Payment Component only, as [`Voucherly.getMealVoucherSummary`](#voucherlygetmealvouchersummary) returns it. |
 
 ### onResize(height)
 
-The height of the component changed, for instance when the customer opened a payment method. The component takes it by itself; the callback is called once, with the final height, when the height has settled. Use it only if your layout needs to react.
+The height of the component changed, for instance when the customer opened a payment method. The component takes it by itself; the callback is called once, with the final height, when the height has settled. Use it only if your layout needs to react. A height of 0 is applied to the Express's iframe too.
 
 ### onPaymentComplete(event)
 
@@ -394,6 +399,16 @@ The customer approved Google Pay or Apple Pay in the wallet's own sheet, and the
 | Field | Type | Description |
 | --- | --- | --- |
 | `processing` | `boolean` | `true` while the payment goes on, `false` once it ends on the page, as after an error. |
+
+### onMethodChange(event)
+
+The customer chose a payment method, or no longer has one chosen. It is for a page that pays from a button of its own: while the component shows the provider's pay button for the chosen method, such as PayPal's with `showProviderButtons: true`, the customer pays from that one, and your button stays hidden until `ownButton` is `false` again.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `paymentGatewayId` | `string` \| `null` | The chosen method's gateway, as in `GET /v1/payment_gateways`. `null` when no method is chosen. |
+| `paymentGatewayMethodCode` | `string` \| `null` | The chosen modality, the `code` of `include=Methods`, such as `paylater`. `null` for a gateway with one modality. |
+| `ownButton` | `boolean` | `true` while the component shows the provider's pay button for the chosen method. |
 
 ### onWalletClick(event)
 
@@ -505,6 +520,8 @@ const { applePay, googlePay } = await Voucherly.canMakePayment({
 | `publicKey` | `string` (**required**) | As in `Voucherly.init`. |
 
 It returns a promise of `{ applePay: boolean, googlePay: boolean }`. It checks the device, not your account: read the rows to show from [List all PaymentGateways](/api/webapi/list-payment-gateway) first, and look at the wallet of each. `GPAY` and `NEXI:googlepay` are Google Pay, `APLPAY` is Apple Pay. A provider's express, such as `STRIPE:express`, shows either, so it works when at least one is `true`, and the provider may still show neither.
+
+It cannot foresee what a provider's express decides. That express asks the provider's own SDK, which weighs your account with the provider too, such as the wallets enabled there and the domain registered for Apple Pay, and may judge the browser differently: a desktop Chrome emulating a phone gets `googlePay: true` here and no Google Pay button from Stripe. When it happens the Express calls `onReady` with `empty: true`, so a shop that mounts it for a provider's express row should handle that case.
 
 Every call on the page shares one check. Without an answer within 5 seconds both wallets are `false`. It rejects only when `publicKey` is missing or is not a `pk_` key.
 

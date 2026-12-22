@@ -186,9 +186,15 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
-          id: "api/webapi/quote-payment",
-          label: "Quote a Payment",
+          id: "api/webapi/checkout-payment",
+          label: "Check out a Payment",
           className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api/webapi/retrieve-payment-checkout",
+          label: "Retrieve the checkout of a Payment",
+          className: "api-method get",
         },
         {
           type: "doc",
