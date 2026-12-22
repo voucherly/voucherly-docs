@@ -86,6 +86,7 @@ Lo stesso oggetto è accettato da `Voucherly.init` e da `Voucherly.initExpress`.
 | `onRedirect` | `function` | |
 | `onLockedAttempt` | `function` | |
 | `onProcessing` | `function` | |
+| `onMethodChange` | `function` | |
 | `onWalletClick` | `function` | |
 | `onWalletConfirm` | `function` | |
 
@@ -106,6 +107,7 @@ Lo stesso oggetto è accettato da `Voucherly.init` e da `Voucherly.initExpress`.
 | `paymentGateways.allowed` | `string[]` \| `null` | Mostra solo i metodi elencati. Una voce può essere l'`id` di un gateway restituito da `GET /v1/payment_gateways` (per esempio `STRIPE`), con tutte le sue modalità. Può essere una sola modalità, con l'`id` del gateway, i due punti e il `code` che restituisce `include=Methods` (per esempio `STRIPE:cards` per le carte senza Apple Pay e Google Pay, o `SATISPY:digital`). Oppure un tipo, che prende tutti i metodi di quel tipo, come `MealVoucher` per una sola voce con tutti i buoni pasto. Serve quando il tuo checkout ha una voce per ogni metodo: monti il componente nella voce scelta, limitato a quel metodo. Il limite vale anche dopo un pagamento parziale, e il cliente paga il resto da un'altra voce del tuo checkout. Una voce che non può pagare quello che resta mostra un messaggio, per esempio quella dei buoni pasto quando la loro quota è esaurita, quindi nascondi quella dei buoni quando `foodAmount` meno `paidVoucherAmount` è zero. Con un solo metodo rimasto, il componente lo apre già. Default `null`, nessun limite. Per cambiare gateway sullo stesso pagamento usa [`Voucherly.configure`](#voucherlyconfigurename-options). |
 | `layout` | `string` \| `object` | Come si dispongono i metodi. Vedi [Layout](#layout). |
 | `showSubmitButton` | `boolean` | Se il componente mostra il proprio pulsante di pagamento. Default `true`. Con `false`, invia il modulo dalla tua pagina con [`Voucherly.submit()`](#voucherlysubmit). |
+| `showProviderButtons` | `boolean` | Se il componente mostra il pulsante di pagamento del provider, come quello di PayPal, al posto del proprio per il suo metodo. Default uguale a `showSubmitButton`. Con `showSubmitButton: false` e questa a `true`, nascondi il tuo pulsante mentre [`onMethodChange`](#onmethodchangeevent) dice `ownButton: true`. |
 | `locked` | `boolean` | Con `true` nessun pagamento parte dal componente, Apple Pay e Google Pay compresi, e Voucherly.js chiama [`onLockedAttempt`](#onlockedattemptevent). Default `false`. Tienilo aggiornato con [`Voucherly.configure`](#voucherlyconfigurename-options) finché nella tua pagina manca qualcosa, per esempio l'accettazione dei tuoi termini. |
 
 Apple Pay e Google Pay richiedono inoltre un gateway con il supporto ai wallet attivo sul tuo account. Quando nella stessa pagina c'è l'Express Checkout Component, il Payment Component non li mostra, qualunque cosa dica `paymentGateways.wallets`: sono già nella riga express. Allo stesso modo il Payment Component non mostra credito personale e quota prepagata quando la riga express li mostra, cioè quando coprono l'intero importo residuo.
@@ -398,6 +400,16 @@ Il cliente ha confermato Google Pay o Apple Pay nella finestra del wallet, e il 
 | Campo | Tipo | Descrizione |
 | --- | --- | --- |
 | `processing` | `boolean` | `true` mentre il pagamento è in corso, `false` quando finisce nella pagina, per esempio dopo un errore. |
+
+### onMethodChange(event)
+
+Il cliente ha scelto un metodo di pagamento, o non ne ha più uno scelto. Serve a una pagina che paga con un proprio pulsante: quando il componente mostra il pulsante del provider per il metodo scelto, come quello di PayPal con `showProviderButtons: true`, il cliente paga da quello, e il tuo pulsante va nascosto finché `ownButton` torna `false`.
+
+| Campo | Tipo | Descrizione |
+| --- | --- | --- |
+| `paymentGatewayId` | `string` \| `null` | Il gateway del metodo scelto, come in `GET /v1/payment_gateways`. `null` quando nessun metodo è scelto. |
+| `paymentGatewayMethodCode` | `string` \| `null` | La modalità scelta, il `code` di `include=Methods`, come `paylater`. `null` per un gateway con una modalità sola. |
+| `ownButton` | `boolean` | `true` mentre il componente mostra il pulsante del provider per il metodo scelto. |
 
 ### onWalletClick(event)
 

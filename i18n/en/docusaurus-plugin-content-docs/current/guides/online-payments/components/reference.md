@@ -85,6 +85,7 @@ The same object is accepted by `Voucherly.init` and `Voucherly.initExpress`.
 | `onRedirect` | `function` | |
 | `onLockedAttempt` | `function` | |
 | `onProcessing` | `function` | |
+| `onMethodChange` | `function` | |
 | `onWalletClick` | `function` | |
 | `onWalletConfirm` | `function` | |
 
@@ -105,6 +106,7 @@ The same object is accepted by `Voucherly.init` and `Voucherly.initExpress`.
 | `paymentGateways.allowed` | `string[]` \| `null` | Shows only the methods listed. An entry can be the `id` of a gateway that `GET /v1/payment_gateways` returns (for example `STRIPE`), with all its modalities. It can be a single modality, as the gateway `id`, a colon and the `code` that `include=Methods` returns (for example `STRIPE:cards` for cards without Apple Pay and Google Pay, or `SATISPY:digital`). Or it can be a type, which takes every method of that type, such as `MealVoucher` for one option with every meal voucher. Use it when your checkout has one option per method: mount the component in the option the customer chose, limited to that method. The limit holds after a partial payment too, and the customer pays the rest from another option of your checkout. An option that cannot pay what remains shows a message, such as the meal vouchers once their share is used up, so hide the meal-voucher option when `foodAmount` minus `paidVoucherAmount` is zero. When one method is left, the component opens it. Default `null`, no limit. To switch gateway on the same payment, use [`Voucherly.configure`](#voucherlyconfigurename-options). |
 | `layout` | `string` \| `object` | How the methods are laid out. See [Layout](#layout). |
 | `showSubmitButton` | `boolean` | Whether the component shows its own pay button. Default `true`. With `false`, submit the form from your page with [`Voucherly.submit()`](#voucherlysubmit). |
+| `showProviderButtons` | `boolean` | Whether the component shows the provider's own pay button, such as PayPal's, in place of its own for that method. Defaults to `showSubmitButton`. With `showSubmitButton: false` and this `true`, hide your own button while [`onMethodChange`](#onmethodchangeevent) says `ownButton: true`. |
 | `locked` | `boolean` | While `true` no payment starts from the component, Apple Pay and Google Pay included, and Voucherly.js calls [`onLockedAttempt`](#onlockedattemptevent) instead. Default `false`. Keep it current with [`Voucherly.configure`](#voucherlyconfigurename-options) while something is missing on your page, such as the acceptance of your terms. |
 
 Apple Pay and Google Pay also need a gateway with wallet support enabled on your account. When the Express Checkout Component is on the same page, the Payment Component does not show them, whatever `paymentGateways.wallets` says: they are already in the express row. Personal credit and prepaid quota are left out of the Payment Component in the same way whenever the express row shows them, that is when they cover the whole remaining amount.
@@ -397,6 +399,16 @@ The customer approved Google Pay or Apple Pay in the wallet's own sheet, and the
 | Field | Type | Description |
 | --- | --- | --- |
 | `processing` | `boolean` | `true` while the payment goes on, `false` once it ends on the page, as after an error. |
+
+### onMethodChange(event)
+
+The customer chose a payment method, or no longer has one chosen. It is for a page that pays from a button of its own: while the component shows the provider's pay button for the chosen method, such as PayPal's with `showProviderButtons: true`, the customer pays from that one, and your button stays hidden until `ownButton` is `false` again.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `paymentGatewayId` | `string` \| `null` | The chosen method's gateway, as in `GET /v1/payment_gateways`. `null` when no method is chosen. |
+| `paymentGatewayMethodCode` | `string` \| `null` | The chosen modality, the `code` of `include=Methods`, such as `paylater`. `null` for a gateway with one modality. |
+| `ownButton` | `boolean` | `true` while the component shows the provider's pay button for the chosen method. |
 
 ### onWalletClick(event)
 
